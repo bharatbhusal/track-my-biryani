@@ -73,7 +73,7 @@ export async function exchangeAuthorizationCode(
         expectedNonce: material.nonce,
         pkceCodeVerifier: material.codeVerifier,
       });
-    } catch (error) {
+    } catch {
       throw new AppError(
         GOOGLE_ERRORS.OAUTH_EXCHANGE_FAILED,
         400,

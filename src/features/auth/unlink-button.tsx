@@ -13,7 +13,6 @@ export function UnlinkButton() {
         return;
       }
       toast.success("Google unlinked");
-      // eslint-disable-next-line no-restricted-globals
       location.reload();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Unlink failed");

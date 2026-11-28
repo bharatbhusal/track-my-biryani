@@ -36,7 +36,6 @@ async function completeCallback(request: NextRequest): Promise<{
 }> {
   const url = new URL(request.url);
   const state = url.searchParams.get("state") ?? "";
-  const code = url.searchParams.get("code") ?? "";
 
   const flow = await oauthFlowRepository.findByState(state);
   if (!flow || flow.state !== state) {

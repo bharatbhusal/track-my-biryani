@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { authApi } from "@/lib/api/auth";
-import { debounce } from "@/lib/utils";
+import { useUsernameAvailability } from "@/hooks/use-username-availability";
 
 const schema = z.object({
   username: z.string().trim().toLowerCase().optional(),
@@ -36,7 +36,6 @@ export function CredentialsForm({
   hasPassword: boolean;
   isGoogleLinked: boolean;
 }) {
-  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<Values>({
@@ -52,28 +51,9 @@ export function CredentialsForm({
   const fieldErrors = errors as Record<string, { message?: string }>;
   const getFieldError = (field: string) => fieldErrors[field]?.message;
 
-  const username = watch("username");
+  const username = (watch("username") ?? "");
   const isPasswordFieldRequired = !hasPassword;
-
-  const checkUsername = async (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed || trimmed.length < 6) {
-      setUsernameStatus("idle");
-      return;
-    }
-    setUsernameStatus("checking");
-    try {
-      const { available } = await authApi.checkUsername(trimmed);
-      setUsernameStatus(available ? "available" : "taken");
-    } catch {
-      setUsernameStatus("idle");
-    }
-  };
-
-  useEffect(() => {
-    const debounced = debounce(checkUsername as (...args: unknown[]) => unknown, 400);
-    debounced(username);
-  }, [username]);
+  const usernameStatus = useUsernameAvailability({ value: username });
 
   const onSubmit = async (values: Values) => {
     const updates: { username?: string; password?: string } = {};
@@ -93,7 +73,6 @@ export function CredentialsForm({
     try {
       await authApi.updateCredentials(updates);
       toast.success("Credentials updated.");
-      setUsernameStatus("idle");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Update failed");
     } finally {

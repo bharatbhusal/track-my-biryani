@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,9 +22,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { debounce } from "@/lib/utils";
 import { GoogleButton } from "@/features/auth/google-button";
-import { authApi } from "@/lib/api/auth";
+import { useUsernameAvailability } from "@/hooks/use-username-availability";
 
 type AuthMode = "login" | "signup";
 
@@ -75,37 +74,14 @@ export function AuthForm({
   const fieldErrors = errors as Record<string, { message?: string }>;
   const getFieldError = (field: string) => fieldErrors[field]?.message;
 
-  // Debounced username availability check (signup only — never on login).
-  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken">(
-    "idle",
-  );
-
   const isSignup = mode === "signup";
   const username = isSignup ? watch("username") : "";
 
-  const checkUsername = async (value: string) => {
-    const trimmed = value.trim();
-    if (trimmed.length < 6) {
-      setUsernameStatus("idle");
-      return;
-    }
-    setUsernameStatus("checking");
-    try {
-      const { available } = await authApi.checkUsername(trimmed);
-      setUsernameStatus(available ? "available" : "taken");
-    } catch {
-      setUsernameStatus("idle");
-    }
-  };
-
-  useEffect(() => {
-    if (!isSignup) return;
-    const debounced = debounce(checkUsername as (...args: unknown[]) => unknown, 400);
-    debounced(username);
-    return () => {
-      // no-op: debounce closure is recreated per render; no pending cleanup needed
-    };
-  }, [username, isSignup]);
+  // Debounced username availability check (signup only — never on login).
+  const usernameStatus = useUsernameAvailability({
+    value: username,
+    enabled: isSignup,
+  });
 
   const switchPath = mode === "signup" ? "/auth/login" : "/auth/signup";
   const switchHref = nextPath ? `${switchPath}?next=${encodeURIComponent(nextPath)}` : switchPath;

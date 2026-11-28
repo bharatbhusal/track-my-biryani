@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -22,7 +21,7 @@ import { ConfirmDialog } from "@/components/modals/dialog";
 import { GoogleButton } from "@/features/auth/google-button";
 import type { ProfileUser } from "@/constants/types/auth.types";
 import { authApi } from "@/lib/api/auth";
-import { debounce } from "@/lib/utils";
+import { useUsernameAvailability } from "@/hooks/use-username-availability";
 import Image from "next/image";
 
 const profileSchema = z.object({
@@ -55,9 +54,6 @@ export function ProfileView({
 }) {
   const [profile, setProfile] = useState(initialProfile);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
-  const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken">(
-    "idle",
-  );
 
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
@@ -85,26 +81,11 @@ export function ProfileView({
     }
   }, [oauthError, justLinked]);
 
-  const username = watch("username");
-  const checkUsername = async (value: string) => {
-    const trimmed = value.trim();
-    if (!trimmed || trimmed.length < 6 || trimmed === initialProfile.username) {
-      setUsernameStatus("idle");
-      return;
-    }
-    setUsernameStatus("checking");
-    try {
-      const { available } = await authApi.checkUsername(trimmed);
-      setUsernameStatus(available ? "available" : "taken");
-    } catch {
-      setUsernameStatus("idle");
-    }
-  };
-
-  useEffect(() => {
-    const debounced = debounce(checkUsername as (...args: unknown[]) => unknown, 400);
-    debounced(username);
-  }, [username]);
+  const username = (watch("username") ?? "");
+  const usernameStatus = useUsernameAvailability({
+    value: username,
+    exclude: initialProfile.username,
+  });
 
   const refresh = async () => {
     const next = await authApi.me();
@@ -128,7 +109,6 @@ export function ProfileView({
     try {
       await authApi.updateCredentials(updates);
       await refresh();
-      setUsernameStatus("idle");
       toast.success("Profile updated.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Update failed");

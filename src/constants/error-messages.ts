@@ -201,7 +201,7 @@ const GOOGLE_ERRORS = {
     "Google sign-in failed while processing the response from Google. Please try again.",
   NOT_LINKED: "This account is not linked to Google",
   NO_PASSWORD_TO_UNLINK:
-    "Cannot unlink Google: this account has no password. Set a password first, then unlink.",
+    "This account uses Google sign-in only and cannot be unlinked.",
 } as const;
 
 // ─────────────────────────────────────────────
