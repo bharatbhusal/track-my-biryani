@@ -1,10 +1,8 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
 import { LoginForm } from "@/features/auth/login-form";
 
 type LoginOverlayProps = {
@@ -43,6 +41,7 @@ export function LoginOverlay({ open, nextPath, oauthError }: LoginOverlayProps) 
           }}
           className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]/85 p-5 shadow-[var(--shadow-modal)] backdrop-blur-xl sm:p-6 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
         >
+          <Dialog.Title className="sr-only">Start tracking in seconds</Dialog.Title>
           <LoginForm
             nextPath={nextPath}
             oauthError={oauthErrorMessage}
