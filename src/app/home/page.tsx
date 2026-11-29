@@ -15,10 +15,23 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
+const title = "Track Your Spending";
+const description =
+  "A simple expense tracker for everyday spending. Log expenses, organize them, and see where your money goes.";
+
 export const metadata = {
-  title: "Track Your Spending",
-  description:
-    "A simple expense tracker for everyday spending. Log expenses, organize them, and see where your money goes.",
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    url: "/",
+    siteName: "Track My Biryani",
+    type: "website",
+    locale: "en_US",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Track My Biryani" }],
+  },
+  twitter: { card: "summary_large_image", title, description },
 };
 
 const features = [
@@ -73,10 +86,10 @@ const steps = [
 ];
 
 const categories = [
-  { name: "Food", amount: "₹8,420", share: 100, color: "var(--chart-1)" },
-  { name: "Travel", amount: "₹5,180", share: 62, color: "var(--chart-2)" },
-  { name: "Bills", amount: "₹4,300", share: 51, color: "var(--chart-1)" },
-  { name: "Other", amount: "₹2,640", share: 31, color: "var(--chart-2)" },
+  { name: "Food", amount: "₹8,420", share: 41, color: "var(--chart-1)" },
+  { name: "Travel", amount: "₹5,180", share: 25, color: "var(--chart-2)" },
+  { name: "Bills", amount: "₹4,300", share: 21, color: "var(--chart-1)" },
+  { name: "Other", amount: "₹2,640", share: 13, color: "var(--chart-2)" },
 ];
 
 const trend = [
@@ -122,7 +135,7 @@ function DashboardPreview() {
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-xs text-[var(--color-muted)]">Total spend</p>
-            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">₹24,860</p>
+            <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">₹20,540</p>
           </div>
           <span className="rounded-full bg-[var(--color-surface-muted)] px-2.5 py-1 text-[11px] text-[var(--color-muted)]">
             This month
@@ -185,6 +198,7 @@ export default function HomePage() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <Link
             href="/home"
+            aria-label="Track My Biryani home"
             className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
             <Image
@@ -243,7 +257,13 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-6xl gap-12 px-5 py-14 sm:px-8 md:grid-cols-2 md:items-center md:gap-10 md:py-24">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-1.5 text-xs text-[var(--color-muted)]">
-                <span className="size-1.5 rounded-full bg-[var(--chart-2)]" />
+                <Image
+                  src="/logo_medium.jpeg"
+                  alt=""
+                  width={18}
+                  height={18}
+                  className="rounded-md"
+                />
                 Everyday expense tracking
               </p>
               <h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
