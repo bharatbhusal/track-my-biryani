@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 
 import { buildAuditQuery } from "@/lib/query-builders";
+// Populating actorId (ref: "User") needs the model registered in this process.
+import "@/models/User";
 import { AuditLogModel } from "@/models/AuditLog";
 import type { AuditSearchRequest } from "@/constants/types/search.types";
 import type { AuditLogType } from "@/constants/types/audit.types";
