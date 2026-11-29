@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { GoogleButton } from "@/features/auth/google-button";
+import { cn } from "@/lib/utils";
 import { useAppDispatch } from "@/store/hooks";
 import { loginUser } from "@/store/slices/authSlice";
 
@@ -35,7 +36,15 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>;
 
-export function LoginForm({ nextPath, oauthError }: { nextPath?: string; oauthError?: string }) {
+export function LoginForm({
+  nextPath,
+  oauthError,
+  className,
+}: {
+  nextPath?: string;
+  oauthError?: string;
+  className?: string;
+}) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const [showPassword, setShowPassword] = useState(false);
@@ -73,13 +82,16 @@ export function LoginForm({ nextPath, oauthError }: { nextPath?: string; oauthEr
   };
 
   return (
-    <Card className="w-full max-w-md p-6 shadow-[var(--shadow-elevated)] sm:p-8">
+    <Card className={cn("w-full max-w-md p-6 shadow-[var(--shadow-elevated)] sm:p-8", className)}>
       <div className="mb-6 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--color-muted)]">
-          Welcome back
+          Get started
         </p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Sign in to Track My Biryani</h1>
-        <p className="mt-2 text-sm text-[var(--color-muted)]">Choose how you want to continue.</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Start tracking in seconds</h1>
+        <p className="mt-2 text-sm text-[var(--color-muted)]">
+          Continue with Google to create your account automatically, or sign in with your username
+          and password.
+        </p>
       </div>
 
       <GoogleButton mode="login" redirectPath={nextPath} />
