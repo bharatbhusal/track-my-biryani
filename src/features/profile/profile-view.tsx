@@ -201,7 +201,7 @@ export function ProfileView({
                 <FormItem>
                   <FormLabel>Username</FormLabel>
                   <FormControl>
-                    <Input {...field} disabled={usernameStatus === "checking" || isSubmitting} />
+                    <Input {...field} disabled={isSubmitting} />
                   </FormControl>
                   {usernameStatus === "checking" && (
                     <FormMessage>Checking availability…</FormMessage>

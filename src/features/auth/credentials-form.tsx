@@ -98,11 +98,7 @@ export function CredentialsForm({
                 <FormItem>
                   <FormLabel>Username</FormLabel>
                   <FormControl>
-                    <Input
-                      {...field}
-                      placeholder="e.g. jdoe"
-                      disabled={usernameStatus === "checking" || isSubmitting}
-                    />
+                    <Input {...field} placeholder="e.g. jdoe" disabled={isSubmitting} />
                   </FormControl>
                   {usernameStatus === "checking" && (
                     <FormMessage>Checking availability…</FormMessage>

@@ -138,7 +138,7 @@ export function AuthForm({
               <FormItem>
                 <FormLabel>Username</FormLabel>
                 <FormControl>
-                  <Input type="username" {...field} disabled={usernameStatus === "checking"} />
+                  <Input type="username" {...field} />
                 </FormControl>
                 {usernameStatus === "checking" && <FormMessage>Checking availability…</FormMessage>}
                 {usernameStatus === "taken" && (
