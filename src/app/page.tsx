@@ -12,6 +12,7 @@ import {
   Tag,
 } from "@phosphor-icons/react/ssr";
 
+import { LoginOverlay } from "@/components/auth/login-overlay";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -191,13 +192,19 @@ function DashboardPreview() {
   );
 }
 
-export default function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ login?: string; next?: string; oauthError?: string }>;
+}) {
+  const { login, next, oauthError } = await searchParams;
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <Link
-            href="/home"
+            href="/"
             aria-label="Track My Biryani home"
             className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
           >
@@ -227,28 +234,14 @@ export default function HomePage() {
             >
               How it works
             </a>
-            <Link
-              href="/auth/login"
-              className="text-sm text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)]"
-            >
-              Log in
-            </Link>
           </nav>
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/auth/login"
-              className="rounded-xl px-3 py-2 text-sm text-[var(--color-muted)] transition-colors hover:text-[var(--color-text)] md:hidden"
-            >
-              Log in
+          <Button asChild size="sm">
+            <Link href="/?login=1" className="gap-1.5">
+              Get started
+              <ArrowRight size={14} weight="bold" aria-hidden="true" />
             </Link>
-            <Button asChild size="sm">
-              <Link href="/auth/login" className="gap-1.5">
-                Get started
-                <ArrowRight size={14} weight="bold" aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
+          </Button>
         </div>
       </header>
 
@@ -276,7 +269,7 @@ export default function HomePage() {
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Button asChild size="lg">
-                  <Link href="/auth/login" className="gap-2">
+                  <Link href="/?login=1" className="gap-2">
                     Start tracking
                     <ArrowRight size={16} weight="bold" aria-hidden="true" />
                   </Link>
@@ -369,10 +362,10 @@ export default function HomePage() {
               </p>
             </div>
             <Link
-              href="/auth/login"
+              href="/?login=1"
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-bg)] px-5 py-3 text-sm font-medium text-[var(--color-text)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-bg)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-primary)]"
             >
-              Log in to start
+              Start tracking
               <ArrowRight size={16} weight="bold" aria-hidden="true" />
             </Link>
           </div>
@@ -394,11 +387,12 @@ export default function HomePage() {
           >
             <a href="#features">Features</a>
             <a href="#how-it-works">How it works</a>
-            <Link href="/auth/login">Log in</Link>
           </nav>
           <p className="text-xs text-[var(--color-muted)]">© 2026 Track My Biryani</p>
         </div>
       </footer>
+
+      <LoginOverlay open={login === "1"} nextPath={next} oauthError={oauthError} />
     </>
   );
 }
