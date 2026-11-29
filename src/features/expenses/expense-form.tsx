@@ -200,12 +200,12 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
       if (isEditing && id) {
         await dispatch(updateExpense({ id, payload })).unwrap();
         toast.success("Expense updated");
-        router.replace(`/expenses/${id}`);
+        router.replace(`/dashboard`);
       } else {
-        const newExpense = await dispatch(createExpense(payload)).unwrap();
+        await dispatch(createExpense(payload)).unwrap();
         dispatch(clearDraftExpense());
         toast.success("Expense created");
-        router.replace(`/expenses/${newExpense._id}`);
+        router.replace(`/dashboard`);
       }
     } catch (error) {
       toast.error(
