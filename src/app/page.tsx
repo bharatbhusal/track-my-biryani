@@ -201,7 +201,13 @@ export default async function HomePage({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/85 backdrop-blur-md">
+      <header
+        className="sticky z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/85 backdrop-blur-md"
+        style={{
+          top: "env(safe-area-inset-top, 0px)",
+          paddingTop: "env(safe-area-inset-top, 0px)",
+        }}
+      >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <Link
             href="/"
