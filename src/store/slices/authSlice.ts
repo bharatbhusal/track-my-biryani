@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import { authApi } from "@/lib/api/auth";
-import type { AuthUser, LoginPayload, SignupPayload } from "@/constants/types/auth.types";
+import type { AuthUser, LoginPayload } from "@/constants/types/auth.types";
 
 type AuthState = {
   user: AuthUser | null;
@@ -20,10 +20,6 @@ export const fetchMe = createAsyncThunk("auth/fetchMe", async () => {
 
 export const loginUser = createAsyncThunk("auth/login", async (input: LoginPayload) => {
   return authApi.login(input);
-});
-
-export const signupUser = createAsyncThunk("auth/signup", async (input: SignupPayload) => {
-  return authApi.signup(input);
 });
 
 export const logoutUser = createAsyncThunk("auth/logout", async () => {
@@ -65,19 +61,6 @@ const authSlice = createSlice({
       .addCase(loginUser.rejected, (state, action) => {
         state.loading = false;
         state.error = action.error.message ?? "Login failed";
-      })
-      // signupUser
-      .addCase(signupUser.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
-      .addCase(signupUser.fulfilled, (state, action) => {
-        state.loading = false;
-        state.user = action.payload;
-      })
-      .addCase(signupUser.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.error.message ?? "Signup failed";
       })
       // logoutUser
       .addCase(logoutUser.fulfilled, (state) => {

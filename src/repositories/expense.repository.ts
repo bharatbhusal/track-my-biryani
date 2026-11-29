@@ -758,7 +758,7 @@ async function searchExpenses(
   const [items, total] = await Promise.all([
     ExpenseModel.find(query)
       .populate("userId", "name username")
-      .populate("categoryId", "emoji color")
+      .populate("categoryId", "emoji color name")
       .select(
         "title amount paidAt currency notes images location bucketId userId createdAt updatedAt",
       )
@@ -780,6 +780,7 @@ async function searchExpenses(
       categoryId: (item.categoryId as { _id?: Types.ObjectId } | undefined)?._id?.toString() ?? "",
       categoryColor: (item.categoryId as { color?: string } | undefined)?.color ?? "",
       categoryEmoji: (item.categoryId as { emoji?: string } | undefined)?.emoji ?? "",
+      categoryName: (item.categoryId as { name?: string } | undefined)?.name ?? "",
       notes: item.notes,
       images: item.images ?? [],
       location: item.location,

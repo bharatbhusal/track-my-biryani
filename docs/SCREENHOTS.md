@@ -32,8 +32,9 @@ authenticated pages below were captured while logged in.
 
 - **How to get there:** `/auth/login`, or the **Log in** button on the landing
   page; also the redirect target for protected routes when logged out.
-- **What it shows:** a card with `Username` and `Password` fields and a
-  **Login** button. A **Sign up** link swaps to `/auth/signup`.
+- **What it shows:** a card with a Google sign-in button, an "or" divider,
+  `Username` and `Password` fields (with a show-password toggle), and a
+  **Sign in** button. New users are created automatically through Google.
 
 ### Dashboard — `/dashboard`
 

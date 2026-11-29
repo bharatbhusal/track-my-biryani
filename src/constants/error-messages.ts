@@ -12,28 +12,7 @@ const AUTH_ERRORS = {
   SESSION_EXPIRED: "Your session has expired. Please log in again",
   TOKEN_INVALID: "Invalid or expired authentication token",
   TOKEN_EXPIRED: "Invalid or expired token",
-} as const;
-
-// ─────────────────────────────────────────────
-// Signup
-// ─────────────────────────────────────────────
-
-const SIGNUP_ERRORS = {
-  NAME_TOO_SHORT: (min: number) => `Name must be at least ${min} characters`,
-
-  NAME_TOO_LONG: (max: number) => `Name must not exceed ${max} characters`,
-
-  USERNAME_TOO_SHORT: (min: number) => `Username must be at least ${min} characters`,
-
-  USERNAME_TOO_LONG: (max: number) => `Username must not exceed ${max} characters`,
-
-  USERNAME_INVALID: "Username can only contain lowercase letters, numbers, and underscores",
-
-  USERNAME_TAKEN: "Username is already taken",
-
-  PASSWORD_TOO_SHORT: (min: number) => `Password must be at least ${min} characters`,
-
-  PASSWORD_TOO_LONG: (max: number) => `Password must not exceed ${max} characters`,
+  GOOGLE_LINKED: "This account is linked to Google. Please sign in with Google.",
 } as const;
 
 // ─────────────────────────────────────────────
@@ -173,6 +152,33 @@ const ERROR_CODES = {
   INVALID_CREDENTIALS: "INVALID_CREDENTIALS",
   UNAUTHORIZED: "UNAUTHORIZED",
   INVALID_SORT_FIELD: "INVALID_SORT_FIELD",
+  GOOGLE_NOT_CONFIGURED: "GOOGLE_NOT_CONFIGURED",
+  GOOGLE_CANCELLED: "GOOGLE_CANCELLED",
+  OAUTH_STATE_EXPIRED: "OAUTH_STATE_EXPIRED",
+  GOOGLE_EXCHANGE_FAILED: "GOOGLE_EXCHANGE_FAILED",
+  GOOGLE_ALREADY_LINKED: "GOOGLE_ALREADY_LINKED",
+  NOT_LINKED: "NOT_LINKED",
+  NO_PASSWORD_TO_UNLINK: "NO_PASSWORD_TO_UNLINK",
+  GOOGLE_LINKED: "GOOGLE_LINKED",
+  INVALID_INPUT: "INVALID_INPUT",
+} as const;
+
+// ─────────────────────────────────────────────
+// Google OAuth
+// ─────────────────────────────────────────────
+
+const GOOGLE_ERRORS = {
+  NOT_CONFIGURED: "Google sign-in is not configured. Ask the administrator to enable it.",
+  CANCELLED: "Google sign-in was cancelled",
+  OAUTH_STATE_EXPIRED: "The sign-in request expired. Please try again.",
+  ID_TOKEN_MISSING: "Google did not return a valid ID token",
+  EMAIL_NOT_VERIFIED: "Your Google email is not verified. Please contact support.",
+  SUB_MISSING: "Google identity is missing",
+  ALREADY_LINKED: "This Google account is already linked to another user",
+  OAUTH_EXCHANGE_FAILED:
+    "Google sign-in failed while processing the response from Google. Please try again.",
+  NOT_LINKED: "This account is not linked to Google",
+  NO_PASSWORD_TO_UNLINK: "This account uses Google sign-in only and cannot be unlinked.",
 } as const;
 
 // ─────────────────────────────────────────────
@@ -181,7 +187,7 @@ const ERROR_CODES = {
 
 export {
   AUTH_ERRORS,
-  SIGNUP_ERRORS,
+  GOOGLE_ERRORS,
   VALIDATION_ERRORS,
   USER_ERRORS,
   SERVER_ERRORS,

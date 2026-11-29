@@ -15,6 +15,7 @@ export type ExpenseItem = {
   categoryId: string;
   categoryColor?: string;
   categoryEmoji?: string;
+  categoryName?: string;
   notes?: string;
   images: string[];
   location: ExpenseLocation;

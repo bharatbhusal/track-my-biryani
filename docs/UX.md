@@ -2,7 +2,7 @@
 
 ## User Journeys
 
-1. **Authentication**: Signup/login redirects to dashboard.
+1. **Authentication**: Google sign-in or username/password login redirects to dashboard; Google sign-in creates an account on first use.
 2. **Quick Add**: Click quick-add button → navigates to `/expenses/new` page → form auto-saves draft to localStorage (400ms debounce) → submit records expense.
 3. **Dashboard**: View KPIs, category breakdown, and trends.
 4. **Expense Details**: Click expense → view full metadata (notes), image carousel, location map.

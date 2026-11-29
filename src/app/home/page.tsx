@@ -47,20 +47,12 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="flex w-full flex-col gap-3">
-        <Link
-          href="/auth/signup"
-          className="rounded-lg bg-[var(--color-primary)] px-6 py-3 text-center text-sm font-medium text-[var(--color-primary-foreground)] transition-colors hover:brightness-110"
-        >
-          Get Started
-        </Link>
-        <Link
-          href="/auth/login"
-          className="rounded-lg border border-[var(--color-border)] px-6 py-3 text-center text-sm font-medium text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-muted)]"
-        >
-          Log in
-        </Link>
-      </div>
+      <Link
+        href="/auth/login"
+        className="w-full rounded-lg bg-[var(--color-primary)] px-6 py-3 text-center text-sm font-medium text-[var(--color-primary-foreground)] transition-colors hover:brightness-110"
+      >
+        Get started
+      </Link>
     </div>
   );
 }

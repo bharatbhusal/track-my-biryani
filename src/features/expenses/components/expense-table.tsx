@@ -32,7 +32,6 @@ type ExpenseTableProps = {
   onPageChange?: (page: number) => void;
   emptyMessage?: string;
   isSection?: boolean;
-  categoryMap?: Record<string, string>;
 };
 
 // ponytail: group by local calendar day — toISOString() is UTC, so an 11pm
@@ -65,7 +64,6 @@ export function ExpenseTable({
   onPageChange,
   emptyMessage = "No expenses found",
   isSection = false,
-  categoryMap,
 }: ExpenseTableProps) {
   const locale = useAppSelector((s) => s.ui.locale);
   const timezone = useAppSelector((s) => s.ui.timezone);
@@ -233,7 +231,7 @@ export function ExpenseTable({
                           emoji={expense.categoryEmoji}
                         />
                       </span>
-                      <span>{categoryMap?.[expense.categoryId] ?? "Unknown"}</span>
+                      <span>{expense.categoryName || "Unknown"}</span>
                     </span>
                   </TableCell>
                   <TableCell className="text-xs text-[var(--color-muted)]">

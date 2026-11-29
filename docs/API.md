@@ -26,12 +26,6 @@ sequenceDiagram
 
 ## Auth APIs
 
-### `POST /api/auth/signup`
-
-- Auth: No
-- Body: `{ name, username, password }`
-- Response: `{ id, name, username }`
-
 ### `POST /api/auth/login`
 
 - Auth: No
