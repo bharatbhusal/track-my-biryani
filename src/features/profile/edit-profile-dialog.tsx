@@ -18,12 +18,18 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import type { ProfileUser, UpdateCredentialsPayload } from "@/constants/types/auth.types";
+import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from "@/constants/validation";
 import { useUsernameAvailability } from "@/hooks/use-username-availability";
 import { authApi } from "@/lib/api/auth";
 
 const profileSchema = z.object({
   name: z.string().trim().min(1, "Full name is required"),
-  username: z.string().trim().toLowerCase().min(6).max(20),
+  username: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .min(USERNAME_MIN_LENGTH, `Username must be at least ${USERNAME_MIN_LENGTH} characters`)
+    .max(USERNAME_MAX_LENGTH, `Username must be at most ${USERNAME_MAX_LENGTH} characters`),
   password: z.string().refine((value) => value === "" || value.length >= 8, {
     message: "Password must be at least 8 characters",
   }),

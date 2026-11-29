@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { authApi } from "@/lib/api/auth";
 import { debounce } from "@/lib/utils";
+import { USERNAME_MIN_LENGTH } from "@/constants/validation";
 
 export type UsernameStatus = "idle" | "checking" | "available" | "taken";
 
@@ -25,7 +26,7 @@ export function useUsernameAvailability({
     async (...args: unknown[]): Promise<void> => {
       const input = args[0] as string;
       const trimmed = input.trim();
-      if (!enabled || !trimmed || trimmed.length < 6 || trimmed === exclude) {
+      if (!enabled || !trimmed || trimmed.length < USERNAME_MIN_LENGTH || trimmed === exclude) {
         setStatus("idle");
         return;
       }
