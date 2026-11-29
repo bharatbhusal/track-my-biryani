@@ -43,29 +43,6 @@ export function LoginOverlay({ open, nextPath, oauthError }: LoginOverlayProps) 
           }}
           className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]/85 p-5 shadow-[var(--shadow-modal)] backdrop-blur-xl sm:p-6 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
         >
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div>
-              <Dialog.Title className="text-xl font-semibold tracking-tight text-[var(--color-text)]">
-                Start tracking in seconds
-              </Dialog.Title>
-              <Dialog.Description className="mt-1 text-sm text-[var(--color-muted)]">
-                Sign in with Google or your username. Google sign-in creates an account
-                automatically.
-              </Dialog.Description>
-            </div>
-            <Dialog.Close asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label="Close sign in"
-                className="h-11 w-11 shrink-0"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </Button>
-            </Dialog.Close>
-          </div>
-
           <LoginForm
             nextPath={nextPath}
             oauthError={oauthErrorMessage}
