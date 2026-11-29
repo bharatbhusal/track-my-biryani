@@ -23,7 +23,7 @@ export default async function ProfilePage({
 }) {
   const auth = await getAuthPayload().catch(() => null);
   if (!auth) {
-    redirect("/auth/login");
+    redirect("/?login=1");
   }
 
   await connectToDatabase();

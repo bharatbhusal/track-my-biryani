@@ -63,7 +63,7 @@ export function MorePage() {
               <FiLogOut className="mr-1.5" aria-hidden="true" />
             </Button>
           ) : (
-            <Link href="/auth/login">
+            <Link href="/?login=1">
               <Button size="sm">Login</Button>
             </Link>
           )}
@@ -149,7 +149,7 @@ export function MorePage() {
             // ponytail: slices already reset via rootReducerWithReset on auth/logout/fulfilled;
             // persisted storage is overwritten with cleared state — no manual PURGE needed
             toast.success("Logged out");
-            router.replace("/auth/login");
+            router.replace("/?login=1");
             router.refresh();
           } catch (error) {
             toast.error(error instanceof Error ? error.message : "Logout failed");
