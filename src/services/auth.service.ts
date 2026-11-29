@@ -7,83 +7,15 @@ import {
   VALIDATION_ERRORS,
 } from "@/constants/error-messages";
 import { comparePassword, hashPassword, signToken } from "@/lib/auth";
-import { loginSchema, signupSchema } from "@/lib/validators";
+import { loginSchema } from "@/lib/validators";
 import userRepository from "@/repositories/user.repository";
 import googleIdentityRepository from "@/repositories/google-identity.repository";
-import { createBucket, findBucketByUserId } from "@/repositories/bucket.repository";
-import { ensureCategoryInBucket } from "@/repositories/category.repository";
-import { DEFAULT_CATEGORIES } from "@/lib/constants";
+import { findBucketByUserId } from "@/repositories/bucket.repository";
 import { logAuditEvent } from "@/services/audit.service";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES } from "@/constants/types/audit.types";
 import { AuthUser } from "@/constants/types/auth.types";
 import { USERNAME_REGEX } from "@/constants/regex";
 import { USERNAME_MIN_LENGTH, USERNAME_MAX_LENGTH } from "@/constants/validation";
-
-async function registerUser(body: unknown): Promise<{
-  token: string;
-  user: AuthUser;
-}> {
-  const input = signupSchema.parse(body);
-
-  const existing = await userRepository.findUserByUsername(input.username);
-  if (existing) {
-    // ponytail: EMAIL_EXISTS code predates username auth; kept for client compat.
-    throw new AppError(AUTH_ERRORS.USERNAME_IN_USE, 409, ERROR_CODES.EMAIL_EXISTS);
-  }
-
-  const password = await hashPassword(input.password);
-  const user = await userRepository.createUser({
-    name: input.name,
-    username: input.username,
-    password,
-  });
-
-  const userId = user._id.toString();
-
-  const personalBucket = await createBucket({
-    name: "Personal",
-    icon: "📁",
-    ownerId: userId,
-    isPersonal: true,
-    members: [
-      {
-        userId,
-        role: "owner",
-        status: "accepted",
-        joinedAt: new Date(),
-      },
-    ],
-  });
-  const bucketId = personalBucket._id.toString();
-
-  for (const cat of DEFAULT_CATEGORIES) {
-    await ensureCategoryInBucket(userId, bucketId, cat);
-  }
-
-  const token = signToken({
-    id: userId,
-    name: user.name,
-    username: user.username,
-    bucketId,
-  });
-
-  await logAuditEvent({
-    actorId: userId,
-    action: AUDIT_ACTIONS.SIGNUP,
-    entity: AUDIT_ENTITIES.AUTH,
-    note: "Signed up",
-  });
-
-  return {
-    token,
-    user: {
-      id: userId,
-      name: user.name,
-      username: user.username,
-      bucketId,
-    },
-  };
-}
 
 async function loginUser(body: unknown): Promise<{
   token: string;
@@ -211,7 +143,6 @@ async function updateCredentials(
 }
 
 const authService = {
-  registerUser,
   loginUser,
   logoutUser,
   updateCredentials,

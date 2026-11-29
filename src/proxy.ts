@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth";
 import { AUTH_COOKIE, PROTECTED_ROUTES } from "@/lib/constants";
 
-const AUTH_PAGES = ["/auth/login", "/auth/signup"];
+const AUTH_PAGES = ["/auth/login"];
 
 const adminProtectedPaths = ["/admin/projects/new", /\/admin\/projects\/[^/]+$/];
 

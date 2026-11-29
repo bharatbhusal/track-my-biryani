@@ -1,4 +1,4 @@
-import { AuthForm } from "@/features/auth/auth-form";
+import { LoginForm } from "@/features/auth/login-form";
 
 export const metadata = {
   title: "Login",
@@ -22,5 +22,5 @@ export default async function LoginPage({
   const { next, oauthError } = await searchParams;
   const oauthErrorMessage = oauthError ? OAUTH_ERROR_MESSAGES[oauthError] : undefined;
 
-  return <AuthForm mode="login" nextPath={next} oauthError={oauthErrorMessage} />;
+  return <LoginForm nextPath={next} oauthError={oauthErrorMessage} />;
 }

@@ -17,12 +17,6 @@ export type LoginPayload = {
   password: string;
 };
 
-export type SignupPayload = {
-  name: string;
-  username: string;
-  password: string;
-};
-
 export type UpdateCredentialsPayload = {
   name?: string;
   username?: string;

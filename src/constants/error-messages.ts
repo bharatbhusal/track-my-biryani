@@ -16,28 +16,6 @@ const AUTH_ERRORS = {
 } as const;
 
 // ─────────────────────────────────────────────
-// Signup
-// ─────────────────────────────────────────────
-
-const SIGNUP_ERRORS = {
-  NAME_TOO_SHORT: (min: number) => `Name must be at least ${min} characters`,
-
-  NAME_TOO_LONG: (max: number) => `Name must not exceed ${max} characters`,
-
-  USERNAME_TOO_SHORT: (min: number) => `Username must be at least ${min} characters`,
-
-  USERNAME_TOO_LONG: (max: number) => `Username must not exceed ${max} characters`,
-
-  USERNAME_INVALID: "Username can only contain lowercase letters, numbers, and underscores",
-
-  USERNAME_TAKEN: "Username is already taken",
-
-  PASSWORD_TOO_SHORT: (min: number) => `Password must be at least ${min} characters`,
-
-  PASSWORD_TOO_LONG: (max: number) => `Password must not exceed ${max} characters`,
-} as const;
-
-// ─────────────────────────────────────────────
 // Validation
 // ─────────────────────────────────────────────
 
@@ -200,8 +178,7 @@ const GOOGLE_ERRORS = {
   OAUTH_EXCHANGE_FAILED:
     "Google sign-in failed while processing the response from Google. Please try again.",
   NOT_LINKED: "This account is not linked to Google",
-  NO_PASSWORD_TO_UNLINK:
-    "This account uses Google sign-in only and cannot be unlinked.",
+  NO_PASSWORD_TO_UNLINK: "This account uses Google sign-in only and cannot be unlinked.",
 } as const;
 
 // ─────────────────────────────────────────────
@@ -211,7 +188,6 @@ const GOOGLE_ERRORS = {
 export {
   AUTH_ERRORS,
   GOOGLE_ERRORS,
-  SIGNUP_ERRORS,
   VALIDATION_ERRORS,
   USER_ERRORS,
   SERVER_ERRORS,

@@ -1,36 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { PencilSimple } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/modals/dialog";
 import { GoogleButton } from "@/features/auth/google-button";
+import { EditProfileDialog } from "@/features/profile/edit-profile-dialog";
 import type { ProfileUser } from "@/constants/types/auth.types";
 import { authApi } from "@/lib/api/auth";
-import { useUsernameAvailability } from "@/hooks/use-username-availability";
 import Image from "next/image";
-
-const profileSchema = z.object({
-  name: z.string().trim().min(1, "Full name is required"),
-  username: z.string().trim().toLowerCase().min(6).max(20),
-  password: z.string().min(8).optional(),
-});
-
-type ProfileValues = z.infer<typeof profileSchema>;
 
 function initials(name: string): string {
   return (
@@ -53,25 +34,8 @@ export function ProfileView({
   justLinked?: boolean;
 }) {
   const [profile, setProfile] = useState(initialProfile);
+  const [editOpen, setEditOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
-
-  const form = useForm<ProfileValues>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: {
-      name: initialProfile.name,
-      username: initialProfile.username,
-      password: undefined,
-    },
-  });
-  const {
-    handleSubmit,
-    control,
-    reset,
-    watch,
-    formState: { errors, isSubmitting },
-  } = form;
-  const fieldErrors = errors as Record<string, { message?: string }>;
-  const getFieldError = (field: string) => fieldErrors[field]?.message;
 
   useEffect(() => {
     if (oauthError) {
@@ -81,38 +45,9 @@ export function ProfileView({
     }
   }, [oauthError, justLinked]);
 
-  const username = (watch("username") ?? "");
-  const usernameStatus = useUsernameAvailability({
-    value: username,
-    exclude: initialProfile.username,
-  });
-
   const refresh = async () => {
     const next = await authApi.me();
     setProfile(next);
-    reset({
-      name: next.name,
-      username: next.username,
-      password: undefined,
-    });
-  };
-
-  const onSubmit = async (values: ProfileValues) => {
-    const updates: { name: string; username: string; password?: string } = {
-      name: values.name,
-      username: values.username,
-    };
-    if (profile.hasPassword && values.password) {
-      updates.password = values.password;
-    }
-
-    try {
-      await authApi.updateCredentials(updates);
-      await refresh();
-      toast.success("Profile updated.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Update failed");
-    }
   };
 
   const onUnlink = async () => {
@@ -154,7 +89,19 @@ export function ProfileView({
       </Card>
 
       <Card>
-        <CardTitle className="mb-3 text-base">Account details</CardTitle>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <CardTitle>Account details</CardTitle>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Edit account details"
+            title="Edit account details"
+            onClick={() => setEditOpen(true)}
+          >
+            <PencilSimple className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
         <dl className="space-y-2 text-sm">
           <div className="flex justify-between gap-3">
             <dt className="text-[var(--color-muted)]">Full name</dt>
@@ -175,87 +122,6 @@ export function ProfileView({
             <dd className="text-right">{profile.hasPassword ? "Set" : "Not set"}</dd>
           </div>
         </dl>
-      </Card>
-
-      <Card>
-        <CardTitle className="mb-3 text-base">Edit profile</CardTitle>
-        <Form {...form}>
-          <form className="space-y-3" onSubmit={handleSubmit(onSubmit)}>
-            <FormField
-              control={control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Full name</FormLabel>
-                  <FormControl>
-                    <Input {...field} disabled={isSubmitting} />
-                  </FormControl>
-                  <FormMessage>{getFieldError("name")}</FormMessage>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={control}
-              name="username"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Username</FormLabel>
-                  <FormControl>
-                    <Input {...field} disabled={isSubmitting} />
-                  </FormControl>
-                  {usernameStatus === "checking" && (
-                    <FormMessage>Checking availability…</FormMessage>
-                  )}
-                  {usernameStatus === "taken" && (
-                    <FormMessage>Username is already taken.</FormMessage>
-                  )}
-                  {usernameStatus === "available" && (
-                    <p className="text-xs text-[var(--color-muted)]">Username is available.</p>
-                  )}
-                  {getFieldError("username")}
-                </FormItem>
-              )}
-            />
-            {profile.hasPassword && (
-              <FormField
-                control={control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>New password</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="password"
-                        {...field}
-                        placeholder="••••••••"
-                        disabled={isSubmitting}
-                      />
-                    </FormControl>
-                    <FormMessage>{getFieldError("password")}</FormMessage>
-                  </FormItem>
-                )}
-              />
-            )}
-            {!profile.hasPassword && (
-              <p className="text-xs text-[var(--color-muted)]">
-                This account was created with Google and has no password, so password changes are
-                unavailable.
-              </p>
-            )}
-            {profile.hasPassword && (
-              <p className="text-xs text-[var(--color-muted)]">
-                Leave the password blank to keep the current one.
-              </p>
-            )}
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={isSubmitting || usernameStatus === "checking" || usernameStatus === "taken"}
-            >
-              {isSubmitting ? "Saving…" : "Save changes"}
-            </Button>
-          </form>
-        </Form>
       </Card>
 
       <Card>
@@ -289,6 +155,13 @@ export function ProfileView({
           </div>
         )}
       </Card>
+
+      <EditProfileDialog
+        profile={profile}
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        onRefresh={refresh}
+      />
 
       <ConfirmDialog
         open={unlinkOpen}

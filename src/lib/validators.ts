@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { HEX_COLOR_REGEX, USERNAME_REGEX } from "../constants/regex";
-import { FILTER_ERRORS, SIGNUP_ERRORS } from "../constants/error-messages";
+import { HEX_COLOR_REGEX } from "../constants/regex";
+import { FILTER_ERRORS } from "../constants/error-messages";
 import {
   AUDIT_SORTABLE_FIELDS,
   BUCKET_SORTABLE_FIELDS,
@@ -10,36 +10,6 @@ import {
   NON_CUSTOM_DATE_PRESETS,
   SORT_DIRECTIONS,
 } from "../constants/filter-enums";
-import {
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  USER_NAME_MAX_LENGTH,
-  USER_NAME_MIN_LENGTH,
-  USERNAME_MAX_LENGTH,
-  USERNAME_MIN_LENGTH,
-} from "@/constants/validation";
-
-export const signupSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(USER_NAME_MIN_LENGTH, SIGNUP_ERRORS.NAME_TOO_SHORT(USER_NAME_MIN_LENGTH))
-    .max(USER_NAME_MAX_LENGTH, SIGNUP_ERRORS.NAME_TOO_LONG(USER_NAME_MAX_LENGTH)),
-
-  username: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .min(USERNAME_MIN_LENGTH, SIGNUP_ERRORS.USERNAME_TOO_SHORT(USERNAME_MIN_LENGTH))
-    .max(USERNAME_MAX_LENGTH, SIGNUP_ERRORS.USERNAME_TOO_LONG(USERNAME_MAX_LENGTH))
-    .regex(USERNAME_REGEX, SIGNUP_ERRORS.USERNAME_INVALID),
-
-  password: z
-    .string()
-    .min(PASSWORD_MIN_LENGTH, SIGNUP_ERRORS.PASSWORD_TOO_SHORT(PASSWORD_MIN_LENGTH))
-    .max(PASSWORD_MAX_LENGTH, SIGNUP_ERRORS.PASSWORD_TOO_LONG(PASSWORD_MAX_LENGTH)),
-});
-
 export const loginSchema = z.object({
   username: z.string().min(6).max(20),
   password: z.string().min(8),
@@ -243,5 +213,4 @@ export const budgetUpdateSchema = z.object({
   period: z.enum(["weekly", "monthly", "yearly"]).optional(),
 });
 
-export type SignupInput = z.infer<typeof signupSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
