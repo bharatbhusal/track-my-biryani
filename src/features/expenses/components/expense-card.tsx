@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import type { ExpenseItem } from "@/constants/types/expense.types";
-import { FiMoreVertical, FiShare2 } from "react-icons/fi";
+import { FiShare2 } from "react-icons/fi";
 import { formatCurrency } from "@/lib/format";
 import { useAppSelector } from "@/store/hooks";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DropdownList } from "@/components/ui/dropdown-list";
 import { formatShortDateTime } from "@/lib/datetime";
 import { shareLink } from "@/lib/share";
 import { CardMenu } from "@/components/ui/card-menu";

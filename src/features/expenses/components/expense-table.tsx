@@ -233,7 +233,7 @@ export function ExpenseTable({
                           emoji={expense.categoryEmoji}
                         />
                       </span>
-                      <span>{categoryMap?.[expense.categoryId] ?? "Unknown"}</span>
+                      <span>{expense.categoryName}</span>
                     </span>
                   </TableCell>
                   <TableCell className="text-xs text-[var(--color-muted)]">
