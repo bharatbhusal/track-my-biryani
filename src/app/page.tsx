@@ -237,7 +237,7 @@ export default async function HomePage({
           </nav>
 
           <Button asChild size="sm">
-            <Link href="/?login=1" className="gap-1.5">
+            <Link href="/?login=1" data-login-trigger className="gap-1.5">
               Get started
               <ArrowRight size={14} weight="bold" aria-hidden="true" />
             </Link>
