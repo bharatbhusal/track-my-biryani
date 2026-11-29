@@ -201,11 +201,21 @@ export default async function HomePage({
 
   return (
     <>
+      <div
+        className="fixed top-0 left-0 right-0 z-50 pointer-events-none"
+        style={{
+          height: "env(safe-area-inset-top, 0px)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
+          maskImage: "linear-gradient(to bottom, black 60%, transparent)",
+          WebkitMaskImage: "linear-gradient(to bottom, black 60%, transparent)",
+        }}
+      />
       <header
         className="sticky z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/85 backdrop-blur-md"
         style={{
           top: "env(safe-area-inset-top, 0px)",
-          paddingTop: "env(safe-area-inset-top, 0px)",
+          marginTop: "env(safe-area-inset-top, 0px)",
         }}
       >
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
