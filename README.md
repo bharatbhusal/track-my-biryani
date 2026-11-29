@@ -5,6 +5,7 @@ Production-grade full-stack expense tracker built with Next.js App Router, TypeS
 ## Features
 
 - JWT cookie auth with protected routes via middleware
+- Public landing at `/` with a glassmorphic sign-in modal for returning and new users
 - Expense/category management with analytics dashboard
 - Dark/light theme with persisted preference (`next-themes`)
 - Locale-aware currency/timezone preference detection
@@ -31,6 +32,14 @@ cp .env.example .env.local
 ```bash
 npm run dev
 ```
+
+## Public Landing and Sign-In
+
+- Signed-out visitors see the landing page at `/`. Signed-in visitors requesting `/` are sent to `/dashboard`.
+- The `Get started` and `Start tracking` buttons open a glassmorphic sign-in modal over the landing page at `/?login=1`. The dedicated login page has been removed.
+- Google sign-in creates an account automatically; username and password sign-in remains available in the same modal.
+- Protected routes redirect to the modal with a `next` parameter, and Google OAuth errors are surfaced there. Closing the modal clears its query parameters.
+- The old `/home` landing URL redirects to `/`.
 
 ## Search API Tests
 
@@ -123,7 +132,7 @@ npm run start
 ## Troubleshooting
 
 - **Invalid environment configuration**: verify `.env.local` against `.env.example`.
-- **Auth redirect loops**: clear auth cookie and login again.
+- **Auth redirect loops**: clear the auth cookie and sign in again from `/?login=1`.
 - **Upload failures**: verify Cloudinary credentials/folder and file constraints.
 - **Build issues**: run `npm run lint` then `npm run build` locally.
 
