@@ -54,18 +54,18 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // Root path — redirect based on auth status
+  // Root path — public landing for signed-out visitors, dashboard for signed-in
   if (pathname === "/") {
     const hasValidToken = token ? isTokenProbablyValid(token) : false;
     if (hasValidToken) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
-    return NextResponse.redirect(new URL("/home", request.url));
+    return NextResponse.next();
   }
 
-  // Home page — public, no auth required
+  // Legacy home route — send visitors to the public landing page
   if (pathname === "/home") {
-    return NextResponse.next();
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   // App auth pages — redirect to dashboard if already logged in
@@ -74,7 +74,15 @@ export function proxy(request: NextRequest) {
     if (hasValidToken) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
-    return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    url.searchParams.set("login", "1");
+    for (const key of ["next", "oauthError"]) {
+      const value = request.nextUrl.searchParams.get(key);
+      if (value !== null) url.searchParams.set(key, value);
+    }
+    return NextResponse.redirect(url);
   }
 
   // App protected routes — lightweight token check

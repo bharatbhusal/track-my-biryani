@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
       () => true,
       () => false,
     );
-    const target = purpose === "link" || (!purpose && isLoggedIn) ? "/profile" : "/auth/login";
+    const target = purpose === "link" || (!purpose && isLoggedIn) ? "/profile" : "/?login=1";
 
     let key = errorMessageKey(error);
     if (error instanceof AppError && error.code === ERROR_CODES.GOOGLE_CANCELLED) {
@@ -67,6 +67,8 @@ export async function GET(request: NextRequest) {
       key = "state_expired";
     }
 
-    return NextResponse.redirect(new URL(`${target}?oauthError=${key}`, request.url), 303);
+    const redirectUrl = new URL(target, request.url);
+    redirectUrl.searchParams.set("oauthError", key);
+    return NextResponse.redirect(redirectUrl, 303);
   }
 }
