@@ -82,28 +82,18 @@ export function BucketForm({ bucket, onSuccess, onCancel }: BucketFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium text-[var(--color-text)]">Name</label>
+      <div className="flex gap-2">
+        <EmojiPickerField value={iconValue} onChange={(emoji) => setValue("icon", emoji)} />
         <Input {...register("name")} placeholder="Weekend trip" autoFocus={!isEditing} />
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium text-[var(--color-text)]">Icon</label>
-        <EmojiPickerField
-          value={iconValue}
-          onChange={(emoji) => setValue("icon", emoji)}
-          fallback="📁"
-          label="Pick bucket icon"
-        />
-      </div>
-
-      <div className="flex gap-2 pt-2">
+      <div className="flex justify-end gap-2 pt-2">
         {onCancel && (
-          <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={onCancel}>
             Cancel
           </Button>
         )}
-        <Button type="submit" className={onCancel ? "flex-1" : "w-full"} disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
               <Spinner className="mr-2" />

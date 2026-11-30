@@ -239,21 +239,11 @@ export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
               </option>
             ))}
           </Select>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1"
-              onClick={() => setMoveOpen(false)}
-            >
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setMoveOpen(false)}>
               Cancel
             </Button>
-            <Button
-              type="button"
-              className="flex-1"
-              disabled={!moveTarget || isMoving}
-              onClick={handleMove}
-            >
+            <Button type="button" disabled={!moveTarget || isMoving} onClick={handleMove}>
               {isMoving ? "Moving..." : "Move"}
             </Button>
           </div>

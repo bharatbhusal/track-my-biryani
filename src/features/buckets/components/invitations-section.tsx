@@ -102,12 +102,11 @@ export function InvitationsSection() {
         description={`Join "${acceptingInvite?.name ?? ""}"? You will get access to all the expenses in the bucket posted by the members. You can post your expenses as well.`}
         onClose={() => setAccepting(null)}
       >
-        <div className="flex gap-2 pt-2">
-          <Button variant="outline" className="flex-1" onClick={() => setAccepting(null)}>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={() => setAccepting(null)}>
             Cancel
           </Button>
           <Button
-            className="flex-1"
             disabled={pendingId !== null}
             onClick={() => {
               if (accepting) handleAccept(accepting);
@@ -125,13 +124,12 @@ export function InvitationsSection() {
         description={`Decline "${decliningInvite?.name ?? ""}"? You won't be able to view and add expenses in the bucket.`}
         onClose={() => setDeclining(null)}
       >
-        <div className="flex gap-2 pt-2">
-          <Button variant="outline" className="flex-1" onClick={() => setDeclining(null)}>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={() => setDeclining(null)}>
             Cancel
           </Button>
           <Button
             variant="destructive"
-            className="flex-1"
             disabled={pendingId !== null}
             onClick={() => {
               if (declining) handleDecline(declining);

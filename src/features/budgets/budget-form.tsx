@@ -118,7 +118,7 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
         </div>
 
         <div className="space-y-1">
-          <Label>Category (optional — leave empty for bucket budget)</Label>
+          <Label>Category</Label>
           <Select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
             <option value="">Bucket budget (no category)</option>
             {cats.map((c) => (
@@ -142,7 +142,7 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
         </div>
 
         <div className="space-y-1">
-          <Label>Amount (INR)</Label>
+          <Label>Amount</Label>
           <Input
             type="number"
             min={0}
