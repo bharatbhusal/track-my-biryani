@@ -32,11 +32,11 @@ export function Chip({
       onClick={onClick}
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+        "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-semibold transition-[background-color,color,border-color,box-shadow] duration-200",
         variant === "default"
-          ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)]"
-          : "border-[var(--color-border)] bg-[var(--color-surface-muted)] text-[var(--color-text)]",
-        onClick && "cursor-pointer hover:brightness-110",
+          ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-primary-foreground)] hover:brightness-110"
+          : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-muted)] hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-muted)]",
+        onClick && "cursor-pointer hover:shadow-sm active:brightness-95",
       )}
     >
       {icon ? (

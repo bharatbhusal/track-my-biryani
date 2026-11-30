@@ -2,6 +2,7 @@ const AUDIT_ACTIONS = {
   SIGNUP: "signup",
   LOGIN: "login",
   GOOGLE_SIGN_IN: "google_sign_in",
+  GOOGLE_SIGN_UP: "google_sign_up",
   LOGOUT: "logout",
   CREATE: "create",
   UPDATE: "update",

@@ -266,12 +266,12 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
                 role="alert"
                 tabIndex={-1}
                 aria-labelledby="expense-error-heading"
-                className="w-full max-w-md rounded-xl border border-red-600/40 bg-red-600/10 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-red-600/40"
+                className="w-full max-w-md rounded-xl border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-danger)]/40"
               >
-                <p id="expense-error-heading" className="text-sm font-semibold text-red-600">
+                <p id="expense-error-heading" className="text-sm font-semibold text-[var(--color-danger)]">
                   Fix {errorEntries.length === 1 ? "this field" : "these fields"} to continue
                 </p>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-red-600">
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-[var(--color-danger)]">
                   {errorEntries.map(({ name, message }) => (
                     <li key={name}>
                       <a href={`#expense-${name}`} className="underline underline-offset-2">

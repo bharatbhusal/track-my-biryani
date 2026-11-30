@@ -192,26 +192,31 @@ async function updateBudgetService(
 
     const isMove = payload.bucketId && payload.bucketId !== current.bucketId.toString();
     if (isMove) {
-      const sourceName =
-        (await findBucketById(current.bucketId.toString()))?.name ?? current.bucketId.toString();
-      const destName = (await findBucketById(targetBucketId))?.name ?? targetBucketId;
-      await logAuditEvent({
-        actorId: userId,
-        bucketId: current.bucketId.toString(),
-        action: AUDIT_ACTIONS.OUT,
-        entity: AUDIT_ENTITIES.BUDGET,
-        entityId: budgetId,
-        note: `Moved a budget to ${destName}`,
-      });
-      await logAuditEvent({
-        actorId: userId,
-        bucketId: targetBucketId,
-        action: AUDIT_ACTIONS.IN,
-        entity: AUDIT_ENTITIES.BUDGET,
-        entityId: budgetId,
-        note: `A budget moved from ${sourceName}`,
-        metadata: { amount: nextAmount, period: nextPeriod },
-      });
+      const [sourceBucket, destBucket] = await Promise.all([
+        findBucketById(current.bucketId.toString()),
+        findBucketById(targetBucketId),
+      ]);
+      const sourceName = sourceBucket?.name ?? current.bucketId.toString();
+      const destName = destBucket?.name ?? targetBucketId;
+      await Promise.all([
+        logAuditEvent({
+          actorId: userId,
+          bucketId: current.bucketId.toString(),
+          action: AUDIT_ACTIONS.OUT,
+          entity: AUDIT_ENTITIES.BUDGET,
+          entityId: budgetId,
+          note: `Moved a budget to ${destName}`,
+        }),
+        logAuditEvent({
+          actorId: userId,
+          bucketId: targetBucketId,
+          action: AUDIT_ACTIONS.IN,
+          entity: AUDIT_ENTITIES.BUDGET,
+          entityId: budgetId,
+          note: `A budget moved from ${sourceName}`,
+          metadata: { amount: nextAmount, period: nextPeriod },
+        }),
+      ]);
     } else {
       await logAuditEvent({
         actorId: userId,
