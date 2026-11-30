@@ -19,7 +19,6 @@ export function AddCategoryDialog({ open, onClose, id, onCreated }: Props) {
       onClose={onClose}
       title={isEditing ? "Edit Category" : "Add Category"}
       subtitle={isEditing ? "Update category" : "New spending category"}
-      description={isEditing ? "Update this spending category" : "Create a new spending category"}
     >
       <CategoryForm
         id={id}

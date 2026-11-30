@@ -194,11 +194,7 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
       <div className="flex gap-2">
         <div className="space-y-1.5">
           <label className="text-sm font-medium text-[var(--color-text)]">Emoji</label>
-          <EmojiPickerField
-            value={emojiValue}
-            onChange={(emoji) => setValue("emoji", emoji)}
-            label="Pick category emoji"
-          />
+          <EmojiPickerField value={emojiValue} onChange={(emoji) => setValue("emoji", emoji)} />
         </div>
 
         <div className="space-y-1.5">
@@ -207,16 +203,16 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
           <input
             type="color"
             {...register("color")}
-            className="flex h-10 w-10 overflow-hidden items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] text-lg hover:bg-[var(--color-surface-muted)] transition-colors"
+            className="flex p-1 h-12 w-12 overflow-hidden items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-lg hover:bg-[var(--color-surface-muted)] transition-colors"
           />
         </div>
       </div>
 
-      <div className="flex gap-2 pt-2">
-        <Button type="button" variant="outline" className="flex-1" onClick={handleCancel}>
+      <div className="flex justify-end gap-2 pt-2">
+        <Button type="button" variant="outline" onClick={handleCancel}>
           Cancel
         </Button>
-        <Button type="submit" className="flex-1" disabled={isSubmitting}>
+        <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
               <Spinner className="mr-2" />
