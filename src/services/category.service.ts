@@ -137,22 +137,24 @@ async function updateCategory(userId: string, categoryId: string, body: unknown)
     const destId = targetBucketId;
     const sourceName = (await findBucketById(sourceId))?.name ?? sourceId;
     const destName = (await findBucketById(destId))?.name ?? destId;
-    await logAuditEvent({
-      actorId: userId,
-      bucketId: sourceId,
-      action: AUDIT_ACTIONS.OUT,
-      entity: AUDIT_ENTITIES.CATEGORY,
-      entityId: category._id.toString(),
-      note: `Moved category "${category.name}" to ${destName}`,
-    });
-    await logAuditEvent({
-      actorId: userId,
-      bucketId: destId,
-      action: AUDIT_ACTIONS.IN,
-      entity: AUDIT_ENTITIES.CATEGORY,
-      entityId: category._id.toString(),
-      note: `Category "${category.name}" moved from ${sourceName}`,
-    });
+    await Promise.all([
+      logAuditEvent({
+        actorId: userId,
+        bucketId: sourceId,
+        action: AUDIT_ACTIONS.OUT,
+        entity: AUDIT_ENTITIES.CATEGORY,
+        entityId: category._id.toString(),
+        note: `Moved category "${category.name}" to ${destName}`,
+      }),
+      logAuditEvent({
+        actorId: userId,
+        bucketId: destId,
+        action: AUDIT_ACTIONS.IN,
+        entity: AUDIT_ENTITIES.CATEGORY,
+        entityId: category._id.toString(),
+        note: `Category "${category.name}" moved from ${sourceName}`,
+      }),
+    ]);
   } else {
     await logAuditEvent({
       actorId: userId,

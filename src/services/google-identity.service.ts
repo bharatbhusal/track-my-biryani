@@ -14,6 +14,7 @@ import {
   exchangeAuthorizationCode,
 } from "@/lib/google-oidc";
 import { AppError } from "@/lib/errors";
+import { randomHexColor } from "@/lib/utils";
 import { createBucket, findBucketByUserId } from "@/repositories/bucket.repository";
 import { ensureCategoryInBucket } from "@/repositories/category.repository";
 import googleIdentityRepository from "@/repositories/google-identity.repository";
@@ -169,9 +170,11 @@ async function completeSignIn(params: {
     bucket = personalBucket;
     const bucketId = personalBucket._id.toString();
 
-    for (const cat of DEFAULT_CATEGORIES) {
-      await ensureCategoryInBucket(userId, bucketId, cat);
-    }
+    await Promise.all(
+      DEFAULT_CATEGORIES.map((cat) =>
+        ensureCategoryInBucket(userId, bucketId, { ...cat, color: randomHexColor() }),
+      ),
+    );
 
     await googleIdentityRepository.setUserGoogleIdentity(userId, {
       googleSub: claims.sub,
@@ -180,12 +183,25 @@ async function completeSignIn(params: {
     });
   }
 
-  await logAuditEvent({
-    actorId: user._id.toString(),
-    action: isNewUser ? AUDIT_ACTIONS.SIGNUP : AUDIT_ACTIONS.GOOGLE_SIGN_IN,
-    entity: AUDIT_ENTITIES.AUTH,
-    note: isNewUser ? "Signed up with Google" : "Signed in with Google",
-  });
+  const actorId = user._id.toString();
+  await Promise.all([
+    logAuditEvent({
+      actorId,
+      action: AUDIT_ACTIONS.GOOGLE_SIGN_IN,
+      entity: AUDIT_ENTITIES.AUTH,
+      note: "Signed in with Google",
+    }),
+    ...(isNewUser
+      ? [
+          logAuditEvent({
+            actorId,
+            action: AUDIT_ACTIONS.GOOGLE_SIGN_UP,
+            entity: AUDIT_ENTITIES.AUTH,
+            note: "Signed up with Google",
+          }),
+        ]
+      : []),
+  ]);
 
   const authUser = toAuthUser(user, bucket);
   return { token: signToken(authUser), user: authUser, redirectPath: flow.redirectPath ?? "/" };

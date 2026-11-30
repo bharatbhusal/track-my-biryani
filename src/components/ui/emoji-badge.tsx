@@ -14,7 +14,7 @@ export function EmojiBadge({ emoji, color, className = "", label }: EmojiBadgePr
       style={{
         backgroundColor: `color-mix(in srgb, ${color} 18%, transparent)`,
       }}
-      className={`flex h-10 w-10 items-center justify-center rounded-md ${className}`}
+      className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ring-inset ring-black/5 ${className}`}
     >
       {emoji || "🏷️"}
     </span>

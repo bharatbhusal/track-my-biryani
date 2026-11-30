@@ -6,7 +6,7 @@ import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
 
-const APP_THEME_COLOR = "#1a1a1a";
+const APP_THEME_COLOR = "#fefae0";
 const APP_NAME = "Track My Biryani";
 const APP_DESCRIPTION = "Track daily expenses with analytics and categories.";
 

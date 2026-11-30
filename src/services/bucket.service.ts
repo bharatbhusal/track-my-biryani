@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 
 import { DEFAULT_CATEGORIES } from "@/lib/constants";
 import { AppError } from "@/lib/errors";
+import { randomHexColor } from "@/lib/utils";
 import { BUCKET_ERRORS, ERROR_CODES, USER_ERRORS } from "@/constants/error-messages";
 import { buildBucketStatsExpenseMatch } from "@/lib/query-builders";
 import {
@@ -58,9 +59,14 @@ async function createBucket(userId: string, body: unknown): Promise<BucketDetail
     ],
   });
 
-  for (const category of DEFAULT_CATEGORIES) {
-    await ensureCategoryInBucket(userId, bucket._id.toString(), category);
-  }
+  await Promise.all(
+    DEFAULT_CATEGORIES.map((category) =>
+      ensureCategoryInBucket(userId, bucket._id.toString(), {
+        ...category,
+        color: randomHexColor(),
+      }),
+    ),
+  );
 
   await logAuditEvent({
     actorId: userId,

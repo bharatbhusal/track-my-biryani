@@ -154,7 +154,7 @@ export function InviteView({ id }: { id: string }) {
           </p>
         )}
         {success && (
-          <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
+          <p className="rounded-xl border border-[var(--color-success)]/25 bg-[var(--color-success-muted)] px-3 py-2 text-sm text-[var(--color-success-foreground)]">
             Owner is notified. You will gain access once they accept. Check{" "}
             <Link href="/buckets" className="underline">
               your buckets
