@@ -192,9 +192,12 @@ async function updateBudgetService(
 
     const isMove = payload.bucketId && payload.bucketId !== current.bucketId.toString();
     if (isMove) {
-      const sourceName =
-        (await findBucketById(current.bucketId.toString()))?.name ?? current.bucketId.toString();
-      const destName = (await findBucketById(targetBucketId))?.name ?? targetBucketId;
+      const [sourceBucket, destBucket] = await Promise.all([
+        findBucketById(current.bucketId.toString()),
+        findBucketById(targetBucketId),
+      ]);
+      const sourceName = sourceBucket?.name ?? current.bucketId.toString();
+      const destName = destBucket?.name ?? targetBucketId;
       await Promise.all([
         logAuditEvent({
           actorId: userId,

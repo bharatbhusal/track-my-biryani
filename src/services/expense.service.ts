@@ -128,8 +128,12 @@ async function updateExpense(userId: string, expenseId: string, body: unknown) {
   if (payload.bucketId && payload.bucketId !== current.bucketId.toString()) {
     const sourceId = current.bucketId.toString();
     const destId = targetBucketId;
-    const sourceName = (await findBucketById(sourceId))?.name ?? sourceId;
-    const destName = (await findBucketById(destId))?.name ?? destId;
+    const [sourceBucket, destBucket] = await Promise.all([
+      findBucketById(sourceId),
+      findBucketById(destId),
+    ]);
+    const sourceName = sourceBucket?.name ?? sourceId;
+    const destName = destBucket?.name ?? destId;
     await Promise.all([
       logAuditEvent({
         actorId: userId,

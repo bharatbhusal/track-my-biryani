@@ -135,8 +135,12 @@ async function updateCategory(userId: string, categoryId: string, body: unknown)
   if (payload.bucketId && payload.bucketId !== currentBucketId) {
     const sourceId = currentBucketId;
     const destId = targetBucketId;
-    const sourceName = (await findBucketById(sourceId))?.name ?? sourceId;
-    const destName = (await findBucketById(destId))?.name ?? destId;
+    const [sourceBucket, destBucket] = await Promise.all([
+      findBucketById(sourceId),
+      findBucketById(destId),
+    ]);
+    const sourceName = sourceBucket?.name ?? sourceId;
+    const destName = destBucket?.name ?? destId;
     await Promise.all([
       logAuditEvent({
         actorId: userId,
