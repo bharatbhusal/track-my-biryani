@@ -34,7 +34,7 @@ import type { CategoryItem, CreateExpensePayload } from "@/constants/types/expen
 
 const schema = z.object({
   title: z.string().min(1, "Enter a title"),
-  amount: z.number({ error: "Enter an amount" }).positive("Amount must be greater than 0"),
+  amount: z.number({ error: "Enter an amount" }).nonnegative("Amount must be 0 or greater"),
   categoryId: z.string().min(1, "Choose a category"),
   paidAt: z.string().min(1, "Choose a date and time"),
   notes: z.string().optional(),
@@ -200,12 +200,12 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
       if (isEditing && id) {
         await dispatch(updateExpense({ id, payload })).unwrap();
         toast.success("Expense updated");
-        router.replace(`/dashboard`);
+        router.replace(`/expenses/${id}`);
       } else {
-        await dispatch(createExpense(payload)).unwrap();
+        const created = await dispatch(createExpense(payload)).unwrap();
         dispatch(clearDraftExpense());
         toast.success("Expense created");
-        router.replace(`/dashboard`);
+        router.replace(`/expenses/${created._id}`);
       }
     } catch (error) {
       toast.error(
@@ -268,7 +268,10 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
                 aria-labelledby="expense-error-heading"
                 className="w-full max-w-md rounded-xl border border-[var(--color-danger)]/40 bg-[var(--color-danger)]/10 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-danger)]/40"
               >
-                <p id="expense-error-heading" className="text-sm font-semibold text-[var(--color-danger)]">
+                <p
+                  id="expense-error-heading"
+                  className="text-sm font-semibold text-[var(--color-danger)]"
+                >
                   Fix {errorEntries.length === 1 ? "this field" : "these fields"} to continue
                 </p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-[var(--color-danger)]">

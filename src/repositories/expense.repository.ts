@@ -74,7 +74,32 @@ async function updateExpense(userId: string, expenseId: string, data: Record<str
     return null;
   }
 
-  return ExpenseModel.findOneAndUpdate({ _id: expenseId, userId }, data, { new: true, lean: true });
+  const current = await ExpenseModel.findOne({ _id: expenseId, userId }).lean();
+  if (!current) return null;
+
+  const updateOps: Record<string, unknown> = { $set: {} };
+  for (const [key, value] of Object.entries(data)) {
+    if (key !== "_id" && key !== "userId") {
+      (updateOps.$set as Record<string, unknown>)[key] = value;
+    }
+  }
+
+  // Capture previous amount/notes only when either actually changed.
+  const amountChanged = data.amount !== undefined && data.amount !== current.amount;
+  const notesChanged = data.notes !== undefined && data.notes !== current.notes;
+  if (amountChanged || notesChanged) {
+    if (!updateOps.$push) updateOps.$push = {};
+    (updateOps.$push as Record<string, unknown>).edits = {
+      amount: current.amount,
+      notes: current.notes,
+      timestamp: current.updatedAt,
+    };
+  }
+
+  return ExpenseModel.findOneAndUpdate({ _id: expenseId, userId }, updateOps, {
+    new: true,
+    lean: true,
+  });
 }
 
 async function deleteExpense(userId: string, expenseId: string) {
@@ -122,19 +147,26 @@ async function getExpenseByIdForMember(expenseId: string, validBucketIds: Types.
     _id: expenseId,
     bucketId: { $in: validBucketIds },
   })
-    .populate("categoryId", "emoji color")
+    .populate("categoryId", "emoji color name")
+    .populate("bucketId", "name icon")
     .lean();
   if (!expense) return null;
   const category = expense.categoryId as {
     _id: Types.ObjectId;
     emoji: string;
     color: string;
+    name: string;
   };
+  const bucket = expense.bucketId as { _id: Types.ObjectId; name: string; icon: string } | null;
   return {
     ...expense,
     categoryId: category._id.toString(),
     categoryEmoji: category.emoji,
     categoryColor: category.color,
+    categoryName: category.name,
+    bucketId: bucket?._id.toString() ?? (expense.bucketId as Types.ObjectId).toString(),
+    bucketName: bucket?.name ?? "",
+    bucketEmoji: bucket?.icon ?? "",
   };
 }
 async function listRecentExpenses(userId: string, limit = 5) {

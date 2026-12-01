@@ -86,3 +86,37 @@ export function formatDateTime(value: Date | string, locale = "en-IN", timeZone?
 
   return `${hour}:${minute} • ${day} ${month} ${year}`;
 }
+
+/**
+ * Relative time of `value` with respect to now.
+ * e.g. "Today", "Yesterday", "3 days ago", "1 week ago", "12 days ago".
+ */
+export function formatRelativeToNow(value: Date | string): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffDays = Math.round(diffMs / 86_400_000);
+
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Yesterday";
+  if (diffDays < 7) return `${diffDays} days ago`;
+  if (diffDays === 7) return "1 week ago";
+  if (diffDays < 30) return `${Math.round(diffDays / 7)} weeks ago`;
+  return `${diffDays} days ago`;
+}
+
+/**
+ * Relative time of `to` with respect to `from` (e.g. createdAt).
+ * e.g. "Same day", "After 1 day", "After 1 week", "After 8 days".
+ */
+export function formatTimeAfter(from: Date | string, to: Date | string): string {
+  const fromDate = typeof from === "string" ? new Date(from) : from;
+  const toDate = typeof to === "string" ? new Date(to) : to;
+  const diffMs = toDate.getTime() - fromDate.getTime();
+  const diffDays = Math.round(diffMs / 86_400_000);
+
+  if (diffDays <= 0) return "Same day";
+  if (diffDays === 1) return "After 1 day";
+  if (diffDays === 7) return "After 1 week";
+  return `After ${diffDays} days`;
+}

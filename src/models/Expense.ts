@@ -36,6 +36,14 @@ const expenseSchema = new Schema(
       index: true,
       default: Date.now,
     },
+    edits: [
+      {
+        _id: false,
+        amount: { type: Number, required: true },
+        notes: { type: String },
+        timestamp: { type: Date, required: true },
+      },
+    ],
   },
   { timestamps: true },
 );
