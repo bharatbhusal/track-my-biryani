@@ -24,7 +24,7 @@ export const categorySchema = z.object({
 
 const roundedAmountSchema = z
   .number()
-  .positive()
+  .nonnegative()
   .transform((value) => Number(value.toFixed(2)));
 
 export const expenseSchema = z.object({

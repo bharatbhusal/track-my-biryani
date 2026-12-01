@@ -6,6 +6,12 @@ export type ExpenseLocation = {
   address?: string;
 };
 
+export type ExpenseEdit = {
+  amount: number;
+  notes?: string;
+  timestamp: string;
+};
+
 export type ExpenseItem = {
   _id: string;
   title: string;
@@ -20,10 +26,13 @@ export type ExpenseItem = {
   images: string[];
   location: ExpenseLocation;
   bucketId?: string;
+  bucketName?: string;
+  bucketEmoji?: string;
   userId?: string;
   posterName?: string;
   createdAt?: string;
   updatedAt?: string;
+  edits?: ExpenseEdit[];
 };
 
 export type CategoryItem = {
