@@ -198,6 +198,11 @@ export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
             <p className="italic max-w-3xl text-sm leading-7 text-[var(--color-text)] whitespace-pre-wrap break-words">
               {expense.notes}
             </p>
+            {expense.userName && (
+              <p className="text-xs text-[var(--color-muted)] mt-1">
+                Posted by {expense.userName}
+              </p>
+            )}
             {expense.amount === 0 ? (
               <p className="text-xs text-[var(--color-muted)] flex items-center gap-1.5">
                 <span className="relative flex h-2 w-2">
@@ -220,7 +225,7 @@ export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
                   emoji={expense.bucketEmoji}
                   className="shrink-0"
                 />
-                <div className="flex flex-col min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <div className="flex flex-col min-w-0 flex-wrap items-center gap-x-2 gap-y-1 items-start">
                   <h2 className="min-w-0 break-words text-base font-semibold leading-snug tracking-tight text-[var(--color-text)] sm:text-lg">
                     {expense.bucketName.charAt(0).toUpperCase() + expense.bucketName.slice(1)}
                   </h2>

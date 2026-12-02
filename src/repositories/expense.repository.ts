@@ -149,6 +149,7 @@ async function getExpenseByIdForMember(expenseId: string, validBucketIds: Types.
   })
     .populate("categoryId", "emoji color name")
     .populate("bucketId", "name icon")
+    .populate("userId", "username")
     .lean();
   if (!expense) return null;
   const category = expense.categoryId as {
@@ -158,6 +159,8 @@ async function getExpenseByIdForMember(expenseId: string, validBucketIds: Types.
     name: string;
   };
   const bucket = expense.bucketId as { _id: Types.ObjectId; name: string; icon: string } | null;
+  const user = expense.userId as { _id: Types.ObjectId; username: string } | null;
+
   return {
     ...expense,
     categoryId: category._id.toString(),
@@ -167,6 +170,7 @@ async function getExpenseByIdForMember(expenseId: string, validBucketIds: Types.
     bucketId: bucket?._id.toString() ?? (expense.bucketId as Types.ObjectId).toString(),
     bucketName: bucket?.name ?? "",
     bucketEmoji: bucket?.icon ?? "",
+    userName: user?.username ?? "",
   };
 }
 async function listRecentExpenses(userId: string, limit = 5) {

@@ -29,6 +29,7 @@ export type ExpenseItem = {
   bucketName?: string;
   bucketEmoji?: string;
   userId?: string;
+  userName?: string;
   posterName?: string;
   createdAt?: string;
   updatedAt?: string;
