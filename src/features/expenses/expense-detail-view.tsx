@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
 import { toast } from "sonner";
 
@@ -215,7 +216,10 @@ export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
           </div>
           <div className="grid min-w-0 gap-4 sm:max-w-[52%] sm:grid-cols-2 sm:gap-5">
             {expense.bucketName && (
-              <div className="flex min-w-0 items-center gap-2.5">
+              <Link
+                href={`/buckets/${expense.bucketId}`}
+                className="flex min-w-0 items-center gap-2.5 rounded-md transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+              >
                 <EmojiBadge
                   color="var(--color-muted)"
                   emoji={expense.bucketEmoji}
@@ -229,11 +233,14 @@ export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
                     Bucket
                   </span>
                 </div>
-              </div>
+              </Link>
             )}
 
             {expense.categoryName && (
-              <div className="flex min-w-0 items-center gap-2.5">
+              <Link
+                href={`/categories/${expense.categoryId}`}
+                className="flex min-w-0 items-center gap-2.5 rounded-md transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+              >
                 <EmojiBadge
                   color={expense.categoryColor || ""}
                   emoji={expense.categoryEmoji}
@@ -247,7 +254,7 @@ export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
                     Category
                   </span>
                 </div>
-              </div>
+              </Link>
             )}
           </div>
         </div>
