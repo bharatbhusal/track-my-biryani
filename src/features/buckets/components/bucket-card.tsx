@@ -69,10 +69,10 @@ export function BucketCard({ bucket, onDelete, onLeave }: BucketCardProps) {
 
   const menuOptions = [
     { value: "members", label: "View Members" },
+    ...(isOwner ? [{ value: "edit", label: "Edit" }] : []),
     ...(isOwner && !isPersonal
       ? [
           { value: "invite", label: "Invite" },
-          { value: "edit", label: "Edit" },
           { value: "delete", label: "Delete" },
         ]
       : []),
@@ -110,7 +110,7 @@ export function BucketCard({ bucket, onDelete, onLeave }: BucketCardProps) {
       <Modal
         open={renaming}
         onClose={() => setRenaming(false)}
-        title="Rename Bucket"
+        title="Edit Bucket"
         subtitle="Update details"
         description="Update this bucket's name and icon."
       >

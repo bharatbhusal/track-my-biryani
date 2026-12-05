@@ -120,7 +120,7 @@ async function updateBucket(
   body: unknown,
 ): Promise<BucketDetail> {
   const payload = bucketSchema.parse(body);
-  await requireOwner(userId, bucketId);
+  await requireOwner(userId, bucketId, { allowPersonal: true });
   const bucket = await bucketRepository.updateBucketName(bucketId, {
     name: payload.name,
     icon: payload.icon,
@@ -447,16 +447,19 @@ async function searchBuckets(userId: string, searchRequest: unknown) {
   return bucketRepository.searchBuckets(userId, request);
 }
 
-async function requireOwner(userId: string, bucketId: string): Promise<BucketDoc> {
+async function requireOwner(
+  userId: string,
+  bucketId: string,
+  options?: { allowPersonal?: boolean },
+): Promise<BucketDoc> {
   const bucket = await bucketRepository.findBucketById(bucketId);
   if (!bucket) {
     throw new AppError(BUCKET_ERRORS.NOT_FOUND, 404, ERROR_CODES.NOT_FOUND);
   }
-  const member = bucket.members.find((m) => m.userId.toString() === userId);
-  if (!member || member.role !== "owner") {
+  if (bucket.ownerId.toString() !== userId) {
     throw new AppError(BUCKET_ERRORS.OWNER_ONLY, 403, ERROR_CODES.OWNER_ONLY);
   }
-  if (bucket.isPersonal) {
+  if (bucket.isPersonal && !options?.allowPersonal) {
     throw new AppError(
       BUCKET_ERRORS.PERSONAL_ACTION_NOT_ALLOWED,
       400,
