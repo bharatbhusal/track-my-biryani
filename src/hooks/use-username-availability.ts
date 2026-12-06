@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { authApi } from "@/lib/api/auth";
+import { useLazyCheckUsernameQuery } from "@/lib/api/auth";
 import { debounce } from "@/lib/utils";
 import { USERNAME_MIN_LENGTH } from "@/constants/validation";
 
@@ -21,6 +21,7 @@ export function useUsernameAvailability({
   enabled = true,
 }: UseUsernameAvailabilityOptions): UsernameStatus {
   const [status, setStatus] = useState<UsernameStatus>("idle");
+  const [checkUsernameQuery] = useLazyCheckUsernameQuery();
 
   const checkUsername = useCallback(
     async (...args: unknown[]): Promise<void> => {
@@ -32,13 +33,13 @@ export function useUsernameAvailability({
       }
       setStatus("checking");
       try {
-        const { available } = await authApi.checkUsername(trimmed);
+        const { available } = await checkUsernameQuery(trimmed).unwrap();
         setStatus(available ? "available" : "taken");
       } catch {
         setStatus("idle");
       }
     },
-    [enabled, exclude],
+    [enabled, exclude, checkUsernameQuery],
   );
 
   const debouncedCheck = useMemo(() => debounce(checkUsername, 500), [checkUsername]);

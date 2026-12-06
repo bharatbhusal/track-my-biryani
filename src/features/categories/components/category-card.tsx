@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FiShare2 } from "react-icons/fi";
 import { formatCurrency } from "@/lib/format";
 import { useAppSelector } from "@/store/hooks";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
@@ -18,8 +19,8 @@ type CategoryCardProps = {
 };
 
 export function CategoryCard({ category, onEdit, onDelete }: CategoryCardProps) {
-  const currency = useAppSelector((s) => s.ui.currency);
-  const currentUserId = useAppSelector((s) => s.auth.user?.id);
+  const currency = useAppSelector((s) => s.preferences.currency);
+  const currentUserId = useCurrentUser()?.id;
   const isOwner = !!currentUserId && category.userId === currentUserId;
   const hasActions = onEdit || onDelete;
 

@@ -1,26 +1,31 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useUnlinkGoogleMutation } from "@/lib/api/auth";
 import { toast } from "sonner";
 
 export function UnlinkButton() {
+  const [unlinkGoogle, { isLoading }] = useUnlinkGoogleMutation();
+
   async function handleUnlink() {
     try {
-      const response = await fetch("/api/auth/unlink", { method: "POST" });
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        toast.error(data?.error?.message ?? "Unlink failed");
-        return;
-      }
+      await unlinkGoogle().unwrap();
       toast.success("Google unlinked");
       location.reload();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Unlink failed");
+      const message = (err as { data?: { message?: string } })?.data?.message ?? "Unlink failed";
+      toast.error(message);
     }
   }
 
   return (
-    <Button type="button" variant="destructive" className="w-full" onClick={handleUnlink}>
+    <Button
+      type="button"
+      variant="destructive"
+      className="w-full"
+      onClick={handleUnlink}
+      disabled={isLoading}
+    >
       Unlink Google
     </Button>
   );

@@ -17,7 +17,7 @@ type ChartTooltipProps = {
 };
 
 export function ChartTooltip({ active, payload, label }: ChartTooltipProps) {
-  const currency = useAppSelector((s) => s.ui.currency);
+  const currency = useAppSelector((s) => s.preferences.currency);
 
   if (!active || !payload?.length) return null;
 

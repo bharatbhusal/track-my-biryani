@@ -435,6 +435,38 @@ async function acceptRequest(
   return toDetail(updated);
 }
 
+async function declineRequest(
+  ownerId: string,
+  bucketId: string,
+  targetUserId: string,
+): Promise<BucketDetail> {
+  const bucket = await requireOwner(ownerId, bucketId);
+  const member = bucket.members.find((m) => m.userId.toString() === targetUserId);
+  if (!member) {
+    throw new AppError(BUCKET_ERRORS.REQUEST_NOT_FOUND, 404, ERROR_CODES.NOT_FOUND);
+  }
+  if (member.status !== "pending") {
+    throw new AppError(BUCKET_ERRORS.ALREADY_MEMBER, 409, ERROR_CODES.ALREADY_MEMBER);
+  }
+  if (member.invitedBy && member.invitedBy.toString() !== targetUserId) {
+    throw new AppError(BUCKET_ERRORS.NOT_JOIN_REQUEST, 400, ERROR_CODES.NOT_JOIN_REQUEST);
+  }
+  const updated = await bucketRepository.pullBucketMember(bucketId, targetUserId);
+  if (!updated) {
+    throw new AppError(BUCKET_ERRORS.NOT_FOUND, 404, ERROR_CODES.NOT_FOUND);
+  }
+  await logAuditEvent({
+    actorId: ownerId,
+    bucketId,
+    action: AUDIT_ACTIONS.REVOKE,
+    entity: AUDIT_ENTITIES.MEMBER,
+    entityId: bucketId,
+    note: `Declined join request for "${bucket.name}"`,
+    metadata: { targetUserId },
+  });
+  return toDetail(updated);
+}
+
 async function searchBuckets(userId: string, searchRequest: unknown) {
   const parsed = bucketSearchSchema.parse(searchRequest ?? {});
   const defaults = defaultBucketSearchRequest();
@@ -554,6 +586,7 @@ const bucketService = {
   requestToJoin,
   listIncomingRequests,
   acceptRequest,
+  declineRequest,
   searchBuckets,
 };
 

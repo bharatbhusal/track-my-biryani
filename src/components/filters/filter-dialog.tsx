@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog, Modal } from "@/components/modals/dialog";
 import { Button } from "@/components/ui/button";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { useAllBuckets } from "@/lib/api/buckets";
 import { AdditionalFiltersSection } from "./additional-filters-section";
 import { BucketCategoryFilterSection } from "./bucket-category-filter-section";
 import { DateFilterSection } from "./date-filter-section";
@@ -44,8 +46,8 @@ export function FilterDialog({
 
   const sliceState = useAppSelector((s) => (s.filters as Record<string, any>)[variant]);
   const state = sliceState;
-  const buckets = useAppSelector((s) => s.buckets.allBuckets);
-  const authUser = useAppSelector((s) => s.auth.user);
+  const { buckets } = useAllBuckets();
+  const authUser = useCurrentUser();
 
   const [confirmClear, setConfirmClear] = useState(false);
 

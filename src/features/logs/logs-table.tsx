@@ -43,8 +43,8 @@ export function LogsTable({
   onPageChange,
   emptyMessage = "No logs found",
 }: LogsTableProps) {
-  const locale = useAppSelector((s) => s.ui.locale);
-  const timezone = useAppSelector((s) => s.ui.timezone);
+  const locale = useAppSelector((s) => s.preferences.locale);
+  const timezone = useAppSelector((s) => s.preferences.timezone);
 
   const renderSortIcon = (field: SortField) => {
     if (sortBy !== field || !order) return null;

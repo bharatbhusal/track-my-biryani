@@ -6,8 +6,7 @@
 - **Composition**: Feature-first components under `src/features/*`; reusable UI in `src/components/ui`.
 - **Design System**: CSS custom properties for theming (light/dark), glassmorphism aesthetics, Tailwind CSS v4.
 - **Animations**: GSAP for page transitions (`usePageTransition`), staggered `data-animate` entry animations.
-- **State**:
-  - React Query for remote state and cache invalidation.
+- **State**: Redux Toolkit. RTK Query (`src/lib/api/*`) owns all server state; `preferences`, `filters` and `drafts` are persisted to localStorage via redux-persist, and `ui` holds ephemeral UI state only.
 
 ## Backend Architecture
 
@@ -138,10 +137,12 @@ Dashboard data is computed client-side using Redux selectors:
 
 ## State Management & Caching
 
-- Query-key factory in `src/lib/api/query-keys.ts` (per-domain keys).
-- Domain hooks in `src/hooks/api/*` (useDashboardQuery, useExpensesQuery, useCategoriesQuery, etc.).
-- Mutations invalidate related cache keys on success (e.g., create expense invalidates expenses and dashboard).
-- Optimistic update for create operations; mutation success invalidates related queries.
+- One RTK Query service (`src/lib/api/base.ts`) wraps the single `apiRequest` transport (`src/lib/api/client.ts`); every app HTTP call goes through it.
+- Domain endpoint modules (`auth`, `buckets`, `categories`, `budgets`, `expenses`, `audit`, `uploads`) inject endpoints and export generated hooks. Components never call `fetch` or `apiRequest` directly.
+- Mutations invalidate tags (`Expense`, `ExpenseList`, `ExpenseStats`, `Category`, `CategoryList`, `Bucket`, `BucketList`, `BucketRequest`, `Budget`, `AuditLog`, `Auth`) so related queries refetch automatically; no thunk refetches another thunk.
+- Redux client state: `preferences` (locale, currency, timezone, global date range), `filters` (per-variant filter/sort/pagination), `drafts` (in-progress form values), and `ui` (ephemeral).
+- Persistence is whitelisted to `preferences`, `filters` and `drafts`; the RTK Query cache is never persisted. Logout dispatches `sessionEnded`, which resets those slices, drops the query cache and purges storage.
+- Form drafts save on change (debounced), survive a failed submit or reload, and clear on success or explicit cancel.
 
 ## PWA
 
@@ -150,7 +151,7 @@ Dashboard data is computed client-side using Redux selectors:
 
 ## Folder Structure Rationale
 
-- `lib/api`: tight boundary between UI and backend; centralized domain API clients.
+- `lib/api`: the single API boundary; `client.ts` transport, `base.ts` RTK Query service, one endpoint module per domain.
 - `lib/cloudinary`: Cloudinary signing, URL generation, and folder configuration.
 - `lib/uploads`: client-side compression and validation.
 - `lib/datetime`: timezone-safe utilities; used across forms and display.
@@ -160,10 +161,10 @@ Dashboard data is computed client-side using Redux selectors:
 - `components/ui`: design system; shared, reusable UI components.
 - `components/charts`: chart components (bar, line) with time-range support.
 - `components/providers`: React context providers (theme, query client, app-level providers).
-- `hooks/api`: react-query hooks for each domain; centralize fetching logic and invalidation.
+- `hooks`: cross-feature hooks (`use-current-user`, `use-form-draft`, `use-username-availability`).
 - `repositories`: Mongoose repository pattern; queries and mutations on collections.
 - `services`: business logic (auth, audit, expense, category, user); stateless and reusable.
-- `store/selectors`: memoized Redux selectors for computed/derived data.
+- `store`: `api` cache plus `preferences`, `filters`, `drafts` and `ui` slices; `persist.ts` owns the storage whitelist and migration.
 - `controllers`: request/response handling (expense, category, user, audit controllers).
 - `app/api`: route handlers; thin wrappers that delegate to controllers.
 - `app/[domain]`: pages for each feature (expenses, categories, dashboard, settings).

@@ -9,10 +9,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/modals/dialog";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { fetchAllBuckets } from "@/store/slices/bucketSlice";
-import { createBudget, updateBudget } from "@/store/slices/budgetSlice";
-import { budgetsApi } from "@/lib/api/budgets";
+import { useAllBuckets } from "@/lib/api/buckets";
+import { useCreateBudgetMutation, useUpdateBudgetMutation } from "@/lib/api/budgets";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import { draftKey } from "@/store/slices/draftsSlice";
+import { useLazySearchCategoriesQuery } from "@/lib/api/categories";
+import { scopedCategoryRequest } from "@/lib/filters";
 import type { BudgetItem } from "@/constants/types/budget.types";
 import type { CategoryItem } from "@/constants/types/expense.types";
 
@@ -23,8 +25,9 @@ type Props = {
 };
 
 export function BudgetFormDialog({ open, onClose, budget }: Props) {
-  const dispatch = useAppDispatch();
-  const buckets = useAppSelector((s) => s.buckets.allBuckets);
+  const [createBudget] = useCreateBudgetMutation();
+  const [updateBudget] = useUpdateBudgetMutation();
+  const { buckets } = useAllBuckets();
   const isEditing = !!budget;
 
   const [bucketId, setBucketId] = useState(budget?.bucketId ?? "");
@@ -33,28 +36,40 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
   const [period, setPeriod] = useState<BudgetItem["period"]>(budget?.period ?? "monthly");
   const [loading, setLoading] = useState(false);
   const [cats, setCats] = useState<CategoryItem[]>([]);
+  const [searchCategories] = useLazySearchCategoriesQuery();
 
-  // reset when budget changes or open
+  const { clearDraft, saveNow, hasDraft } = useFormDraft(
+    open ? (budget ? draftKey("budget", budget._id) : draftKey("budget")) : null,
+    { bucketId, categoryId, amount, period },
+    (draft) => {
+      setBucketId(draft.bucketId);
+      setCategoryId(draft.categoryId);
+      setAmount(draft.amount);
+      setPeriod(draft.period);
+    },
+  );
+
+  // reset when budget changes or open, unless a draft is waiting to restore
   useEffect(() => {
-    if (open) {
+    if (open && !hasDraft) {
       setBucketId(budget?.bucketId ?? buckets[0]?._id ?? "");
       setCategoryId(budget?.categoryId ?? "");
       setAmount(String(budget?.amount ?? ""));
       setPeriod(budget?.period ?? "monthly");
-      if (buckets.length === 0) dispatch(fetchAllBuckets());
     }
-  }, [open, budget, buckets, dispatch]);
+  }, [open, budget, buckets, hasDraft]);
 
   useEffect(() => {
     if (!open || !bucketId) return;
-    budgetsApi
-      .searchCategories(bucketId)
+    searchCategories(scopedCategoryRequest(bucketId))
+      .unwrap()
       .then((r) => setCats(r.items))
       .catch(() => setCats([]));
-  }, [open, bucketId]);
+  }, [open, bucketId, searchCategories]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    saveNow();
     const num = Number(amount);
     if (!bucketId) return toast.error("Select a bucket");
     if (!num || num <= 0) return toast.error("Enter a valid amount");
@@ -62,29 +77,26 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
     setLoading(true);
     try {
       if (isEditing && budget) {
-        await dispatch(
-          updateBudget({
-            id: budget._id,
-            data: {
-              bucketId,
-              categoryId: categoryId || null,
-              amount: num,
-              period,
-            },
-          }),
-        ).unwrap();
-        toast.success("Budget updated");
-      } else {
-        await dispatch(
-          createBudget({
+        await updateBudget({
+          id: budget._id,
+          data: {
             bucketId,
             categoryId: categoryId || null,
             amount: num,
             period,
-          }),
-        ).unwrap();
+          },
+        }).unwrap();
+        toast.success("Budget updated");
+      } else {
+        await createBudget({
+          bucketId,
+          categoryId: categoryId || null,
+          amount: num,
+          period,
+        }).unwrap();
         toast.success("Budget created");
       }
+      clearDraft();
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save budget");
@@ -154,7 +166,15 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => {
+              clearDraft();
+              onClose();
+            }}
+            disabled={loading}
+          >
             Cancel
           </Button>
           <Button type="submit" disabled={loading}>

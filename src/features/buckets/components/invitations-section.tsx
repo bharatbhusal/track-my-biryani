@@ -8,13 +8,17 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/modals/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { acceptInvite, declineInvite } from "@/store/slices/bucketSlice";
+import {
+  useAcceptInviteMutation,
+  useDeclineInviteMutation,
+  useInvitations,
+} from "@/lib/api/buckets";
 import { bucketErrorMessage } from "@/features/buckets/bucket-form";
 
 export function InvitationsSection() {
-  const dispatch = useAppDispatch();
-  const { invitations, loading } = useAppSelector((s) => s.buckets);
+  const { invitations, isLoading: loading } = useInvitations();
+  const [acceptInvite] = useAcceptInviteMutation();
+  const [declineInvite] = useDeclineInviteMutation();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [accepting, setAccepting] = useState<string | null>(null);
   const [declining, setDeclining] = useState<string | null>(null);
@@ -26,7 +30,7 @@ export function InvitationsSection() {
   const handleAccept = async (id: string) => {
     setPendingId(id);
     try {
-      const bucket = await dispatch(acceptInvite(id)).unwrap();
+      const bucket = await acceptInvite(id).unwrap();
       toast.success(`Joined ${bucket.name}`);
     } catch (err) {
       toast.error(bucketErrorMessage(err, "Failed to accept invitation"));
@@ -38,7 +42,7 @@ export function InvitationsSection() {
   const handleDecline = async (id: string) => {
     setPendingId(id);
     try {
-      await dispatch(declineInvite(id)).unwrap();
+      await declineInvite(id).unwrap();
       toast.success("Invitation declined");
     } catch (err) {
       toast.error(bucketErrorMessage(err, "Failed to decline invitation"));

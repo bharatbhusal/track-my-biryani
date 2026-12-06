@@ -10,7 +10,7 @@ type Props = {
 };
 
 export function LogCard({ log }: Props) {
-  const locale = useAppSelector((s) => s.ui.locale);
+  const locale = useAppSelector((s) => s.preferences.locale);
 
   const actor = log.actorUsername ? `@${log.actorUsername}` : log.actorName;
   const bucket = log.bucketName ? `${log.bucketIcon ?? "📁"} ${log.bucketName}` : null;

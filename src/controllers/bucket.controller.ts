@@ -105,6 +105,15 @@ async function acceptRequest(
   return bucketService.acceptRequest(auth.id, id, userId);
 }
 
+async function declineRequest(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string; userId: string }> },
+) {
+  const auth = await getAuthPayload();
+  const { id, userId } = await context.params;
+  return bucketService.declineRequest(auth.id, id, userId);
+}
+
 const bucketController = {
   searchBuckets,
   listBuckets,
@@ -121,6 +130,7 @@ const bucketController = {
   requestToJoin,
   listIncomingRequests,
   acceptRequest,
+  declineRequest,
 };
 
 export default bucketController;

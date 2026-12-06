@@ -5,7 +5,7 @@ import { FaGoogle } from "react-icons/fa";
 
 import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
-import { authApi } from "@/lib/api/auth";
+import { useStartGoogleMutation } from "@/lib/api/auth";
 
 type GoogleButtonProps = {
   mode: "login" | "link";
@@ -14,18 +14,16 @@ type GoogleButtonProps = {
 };
 
 export function GoogleButton({ mode, redirectPath, disabled }: GoogleButtonProps) {
-  const [pending, setPending] = useState(false);
+  const [startGoogle, { isLoading: pending }] = useStartGoogleMutation();
   const [error, setError] = useState<string | null>(null);
 
   const onClick = async () => {
-    setPending(true);
     setError(null);
     try {
-      const { url } = await authApi.startGoogle({ mode, redirectPath });
+      const { url } = await startGoogle({ mode, redirectPath }).unwrap();
       window.location.assign(url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Google sign-in failed");
-      setPending(false);
+    } catch {
+      setError("Google sign-in failed");
     }
   };
 

@@ -46,5 +46,5 @@ next-env.d.ts
 /scripts/*
 /.playwright-mcp
 
-.agents/*
+.agents
 .opencode

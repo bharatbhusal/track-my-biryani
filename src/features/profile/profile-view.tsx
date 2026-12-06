@@ -10,7 +10,7 @@ import { ConfirmDialog } from "@/components/modals/dialog";
 import { GoogleButton } from "@/features/auth/google-button";
 import { EditProfileDialog } from "@/features/profile/edit-profile-dialog";
 import type { ProfileUser } from "@/constants/types/auth.types";
-import { authApi } from "@/lib/api/auth";
+import { useGetMeQuery, useUnlinkGoogleMutation } from "@/lib/api/auth";
 import Image from "next/image";
 
 function initials(name: string): string {
@@ -33,7 +33,9 @@ export function ProfileView({
   oauthError?: string;
   justLinked?: boolean;
 }) {
-  const [profile, setProfile] = useState(initialProfile);
+  const { data, refetch } = useGetMeQuery();
+  const profile = data ?? initialProfile;
+  const [unlinkGoogle] = useUnlinkGoogleMutation();
   const [editOpen, setEditOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
 
@@ -46,14 +48,13 @@ export function ProfileView({
   }, [oauthError, justLinked]);
 
   const refresh = async () => {
-    const next = await authApi.me();
-    setProfile(next);
+    await refetch();
   };
 
   const onUnlink = async () => {
     setUnlinkOpen(false);
     try {
-      await authApi.unlinkGoogle();
+      await unlinkGoogle().unwrap();
       await refresh();
       toast.success("Google unlinked.");
     } catch (error) {

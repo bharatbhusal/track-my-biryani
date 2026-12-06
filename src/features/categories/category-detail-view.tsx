@@ -11,10 +11,10 @@ import { FilterBar, sortForVariant } from "@/components/filters";
 import { ExpenseTable } from "@/features/expenses/components/expense-table";
 import { AddCategoryDialog } from "@/features/categories/components/add-category-dialog";
 import { CategoryCard } from "@/features/categories/components/category-card";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { fetchCategoryDetail, deleteCategory } from "@/store/slices/categorySlice";
+import { useAppSelector } from "@/store/hooks";
+import { useDeleteCategoryMutation, useGetCategoryStatsQuery } from "@/lib/api/categories";
 import { resolveDateRange } from "@/lib/date-range";
-import { expensesApi } from "@/lib/api/expenses";
+import { useLazySearchExpensesQuery } from "@/lib/api/expenses";
 import { filterBounds, scopedExpenseRequest, expenseCriteriaForVariant } from "@/lib/filters";
 import { CashFlowChart } from "@/components/charts/cash-flow-chart";
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
@@ -23,7 +23,8 @@ import type { ExpenseFilterCriteria } from "@/constants/types/search.types";
 
 export function CategoryDetailView({ id }: { id: string }) {
   const router = useRouter();
-  const dispatch = useAppDispatch();
+  const [deleteCategory] = useDeleteCategoryMutation();
+  const [searchExpenses] = useLazySearchExpensesQuery();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [editDrawerOpen, setEditDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -31,7 +32,6 @@ export function CategoryDetailView({ id }: { id: string }) {
   const filterCriteria = useAppSelector((s) => s.filters.category.filterCriteria);
   const sortCriteria = useAppSelector((s) => s.filters.category.sortCriteria);
 
-  const category = useAppSelector((s) => s.categories.currentCategory);
   const effectiveSort = useMemo(() => sortForVariant("category", sortCriteria), [sortCriteria]);
   const [expenseList, setExpenseList] = useState<{
     items: ExpenseItem[];
@@ -52,17 +52,14 @@ export function CategoryDetailView({ id }: { id: string }) {
     setPage(1);
   }
 
+  const { data: category, error: categoryError } = useGetCategoryStatsQuery(
+    { id, from: bounds.from, to: bounds.to },
+    { skip: !bounds.from || !bounds.to },
+  );
+
   useEffect(() => {
-    dispatch(
-      fetchCategoryDetail({
-        id,
-        from: bounds.from,
-        to: bounds.to,
-      }),
-    )
-      .unwrap()
-      .catch(() => router.replace("/unauthorized?type=category"));
-  }, [dispatch, id, bounds.from, bounds.to, router]);
+    if (categoryError) router.replace("/unauthorized?type=category");
+  }, [categoryError, router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,12 +84,12 @@ export function CategoryDetailView({ id }: { id: string }) {
         ),
       ),
     } as typeof scoped.filterCriteria;
-    expensesApi
-      .searchExpenses({
-        filterCriteria: mergedCriteria,
-        sortCriteria: effectiveSort,
-        pagination: { page, pageSize: 20 },
-      })
+    searchExpenses({
+      filterCriteria: mergedCriteria,
+      sortCriteria: effectiveSort,
+      pagination: { page, pageSize: 20 },
+    })
+      .unwrap()
       .then((res) => {
         if (cancelled) return;
         setExpenseList({
@@ -121,6 +118,7 @@ export function CategoryDetailView({ id }: { id: string }) {
     effectiveSort,
     category?.bucketId,
     filterCriteria,
+    searchExpenses,
   ]);
 
   const chartTrend = useMemo(() => {
@@ -232,7 +230,7 @@ export function CategoryDetailView({ id }: { id: string }) {
         onCancel={() => setDeleteOpen(false)}
         onConfirm={async () => {
           try {
-            await dispatch(deleteCategory(id)).unwrap();
+            await deleteCategory(id).unwrap();
             toast.success("Category deleted");
             router.replace("/categories");
           } catch (error) {

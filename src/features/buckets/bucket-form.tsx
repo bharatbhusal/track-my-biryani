@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { EmojiPickerField } from "@/components/forms/emoji-picker-field";
-import { useAppDispatch } from "@/store/hooks";
-import { createBucket, updateBucket } from "@/store/slices/bucketSlice";
+import { useCreateBucketMutation, useUpdateBucketMutation } from "@/lib/api/buckets";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import { draftKey } from "@/store/slices/draftsSlice";
 import type { BucketSummary } from "@/constants/types/bucket.types";
 
 export function bucketErrorMessage(err: unknown, fallback: string): string {
@@ -35,12 +36,20 @@ type BucketFormProps = {
 };
 
 export function BucketForm({ bucket, onSuccess, onCancel }: BucketFormProps) {
-  const dispatch = useAppDispatch();
+  const [createBucket] = useCreateBucketMutation();
+  const [updateBucket] = useUpdateBucketMutation();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isEditing = Boolean(bucket);
 
-  const { register, handleSubmit, setValue, watch } = useForm<FormValues>({
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    watch,
+    formState: { isDirty },
+  } = useForm<FormValues>({
     defaultValues: {
       name: bucket?.name ?? "",
       icon: bucket?.icon ?? "📁",
@@ -48,28 +57,33 @@ export function BucketForm({ bucket, onSuccess, onCancel }: BucketFormProps) {
   });
 
   const iconValue = watch("icon");
+  const values = watch();
+  const { clearDraft, saveNow } = useFormDraft<FormValues>(
+    bucket?._id ? draftKey("bucket", bucket._id) : draftKey("bucket"),
+    values,
+    (draft) => reset(draft),
+    { enabled: isDirty },
+  );
 
   const onSubmit = async (values: FormValues) => {
+    saveNow();
     setIsSubmitting(true);
     try {
       if (isEditing && bucket?._id) {
-        await dispatch(
-          updateBucket({
-            id: bucket._id,
-            name: values.name.trim(),
-            icon: values.icon || "📁",
-          }),
-        ).unwrap();
+        await updateBucket({
+          id: bucket._id,
+          name: values.name.trim(),
+          icon: values.icon || "📁",
+        }).unwrap();
         toast.success("Bucket renamed");
       } else {
-        await dispatch(
-          createBucket({
-            name: values.name.trim(),
-            icon: values.icon || "📁",
-          }),
-        ).unwrap();
+        await createBucket({
+          name: values.name.trim(),
+          icon: values.icon || "📁",
+        }).unwrap();
         toast.success(`Bucket "${values.name.trim()}" created`);
       }
+      clearDraft();
       onSuccess?.();
     } catch (err) {
       toast.error(
@@ -89,7 +103,14 @@ export function BucketForm({ bucket, onSuccess, onCancel }: BucketFormProps) {
 
       <div className="flex justify-end gap-2 pt-2">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              clearDraft();
+              onCancel();
+            }}
+          >
             Cancel
           </Button>
         )}

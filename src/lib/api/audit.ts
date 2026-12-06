@@ -1,5 +1,6 @@
-import { apiRequest } from "@/lib/api/client";
 import type { AuditSearchRequest, SearchResult } from "@/constants/types/search.types";
+
+import { api } from "./base";
 
 export type AuditLogItem = {
   _id: string;
@@ -31,10 +32,13 @@ export type AuditLogListQuery = {
   order?: "asc" | "desc";
 };
 
-export const auditApi = {
-  searchLogs: (request: AuditSearchRequest) =>
-    apiRequest<SearchResult<AuditLogItem>>("/audit/search", {
-      method: "POST",
-      body: request,
+export const auditApi = api.injectEndpoints({
+  endpoints: (builder) => ({
+    searchLogs: builder.query<SearchResult<AuditLogItem>, AuditSearchRequest>({
+      query: (body) => ({ url: "/audit/search", method: "POST", body }),
+      providesTags: ["AuditLog"],
     }),
-};
+  }),
+});
+
+export const { useSearchLogsQuery } = auditApi;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useEffect } from "react";
+import { Suspense, useMemo } from "react";
 import Link from "next/link";
 
 import { FilterBar, sortForVariant } from "@/components/filters";
@@ -12,11 +12,14 @@ import { Button } from "@/components/ui/button";
 import { ExpenseTable } from "@/features/expenses/components/expense-table";
 import type { SortField } from "@/features/expenses/components/expense-table";
 import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { fetchOverviewStats, fetchChartData, fetchExpenses } from "@/store/slices/expenseSlice";
-import { fetchAllBuckets } from "@/store/slices/bucketSlice";
+import {
+  useGetChartDataQuery,
+  useGetOverviewStatsQuery,
+  useSearchExpensesQuery,
+} from "@/lib/api/expenses";
 import { setSort, setPage } from "@/store/slices/filtersSlice";
 import { getChartLabel } from "@/lib/format";
-import { chartGranularity } from "@/lib/filters";
+import { chartGranularity, expenseCriteriaForVariant } from "@/lib/filters";
 
 export function DashboardOverview() {
   const dispatch = useAppDispatch();
@@ -25,27 +28,19 @@ export function DashboardOverview() {
   const sortCriteria = useAppSelector((s) => s.filters.expenses.sortCriteria);
   const pagination = useAppSelector((s) => s.filters.expenses.pagination);
 
-  const overviewStats = useAppSelector((s) => s.expenses.overviewStats);
-  const chartData = useAppSelector((s) => s.expenses.chartData);
-  const items = useAppSelector((s) => s.expenses.items);
-  const totalPages = useAppSelector((s) => s.expenses.totalPages);
-  const isLoading = useAppSelector((s) => s.expenses.loading);
+  const criteria = expenseCriteriaForVariant("expenses", filterCriteria);
 
-  useEffect(() => {
-    dispatch(fetchAllBuckets());
-  }, [dispatch]);
+  const { data: overviewStats, isLoading: overviewRequestLoading } =
+    useGetOverviewStatsQuery(criteria);
+  const { data: chartData, isLoading: chartRequestLoading } = useGetChartDataQuery(criteria);
+  const { data: searchResult, isLoading: searchLoading } = useSearchExpensesQuery({
+    filterCriteria: criteria,
+    sortCriteria: sortForVariant("expenses", sortCriteria),
+    pagination,
+  });
 
-  useEffect(() => {
-    dispatch(fetchOverviewStats());
-  }, [dispatch, filterCriteria]);
-
-  useEffect(() => {
-    dispatch(fetchChartData());
-  }, [dispatch, filterCriteria]);
-
-  useEffect(() => {
-    dispatch(fetchExpenses());
-  }, [dispatch, filterCriteria, sortCriteria, pagination]);
+  const items = searchResult?.items ?? [];
+  const totalPages = searchResult?.totalPages ?? 0;
 
   const averageSpend = useMemo(
     () => overviewStats?.find((card) => card.key !== "total_spend")?.value,
@@ -66,10 +61,10 @@ export function DashboardOverview() {
   };
 
   // ponytail: per-section holes instead of one isLoading for everything.
-  const overviewLoading = isLoading && !overviewStats;
-  const chartLoading = isLoading && !chartData;
-  const tableLoading = isLoading && items.length === 0;
-  const isEmpty = !isLoading && (chartData?.series?.length ?? 0) === 0 && items.length === 0;
+  const overviewLoading = overviewRequestLoading && !overviewStats;
+  const chartLoading = chartRequestLoading && !chartData;
+  const tableLoading = searchLoading && items.length === 0;
+  const isEmpty = !searchLoading && (chartData?.series?.length ?? 0) === 0 && items.length === 0;
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -77,7 +72,7 @@ export function DashboardOverview() {
 
       <section aria-busy={overviewLoading}>
         <Suspense fallback={<ChartSkeleton />}>
-          <ExpenseOverview data={overviewStats} isLoading={overviewLoading} />
+          <ExpenseOverview data={overviewStats ?? null} isLoading={overviewLoading} />
         </Suspense>
       </section>
 

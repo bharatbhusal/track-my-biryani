@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 
@@ -9,61 +9,37 @@ import { Card } from "@/components/ui/card";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { bucketsApi } from "@/lib/api/buckets";
-import { ApiClientError } from "@/lib/api/client";
-import type { BucketPreview } from "@/constants/types/bucket.types";
+import { useGetBucketPreviewQuery, useRequestToJoinMutation } from "@/lib/api/buckets";
 
 export function InviteView({ id }: { id: string }) {
-  const [preview, setPreview] = useState<BucketPreview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [requesting, setRequesting] = useState(false);
+  const { data: preview, isLoading: loading, error: queryError } = useGetBucketPreviewQuery(id);
+  const [requestToJoin, { isLoading: requesting }] = useRequestToJoinMutation();
   const [success, setSuccess] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    bucketsApi
-      .getPreview(id)
-      .then((data) => {
-        if (!cancelled) {
-          setPreview(data);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        const msg = err instanceof ApiClientError ? err.message : "Failed to load bucket";
-        setError(msg);
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+  const error =
+    queryError && "data" in queryError
+      ? ((queryError.data as { message?: string } | undefined)?.message ?? "Failed to load bucket")
+      : queryError
+        ? "Failed to load bucket"
+        : null;
 
   const handleRequest = async () => {
-    setRequesting(true);
     try {
-      await bucketsApi.requestToJoin(id);
+      await requestToJoin(id).unwrap();
       setSuccess(true);
       toast.success("Owner is notified");
     } catch (err) {
-      if (err instanceof ApiClientError) {
-        if (err.code === "ALREADY_PENDING") {
-          setSuccess(true);
-          toast.success("Request already pending — owner is notified");
-          return;
-        }
-        if (err.code === "ALREADY_MEMBER") {
-          toast.error("You are already a member of this bucket");
-          return;
-        }
-        toast.error(err.message);
-      } else {
-        toast.error("Failed to send request");
+      const errorData = (err as { data?: { code?: string; message?: string } }).data;
+      if (errorData?.code === "ALREADY_PENDING") {
+        setSuccess(true);
+        toast.success("Request already pending — owner is notified");
+        return;
       }
-    } finally {
-      setRequesting(false);
+      if (errorData?.code === "ALREADY_MEMBER") {
+        toast.error("You are already a member of this bucket");
+        return;
+      }
+      toast.error(errorData?.message ?? "Failed to send request");
     }
   };
 
