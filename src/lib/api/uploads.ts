@@ -1,9 +1,15 @@
-import { apiRequest } from "@/lib/api/client";
 import type { UploadSignaturePayload } from "@/constants/types/upload.types";
 
-export const uploadsApi = {
-  getSignature: (publicId?: string) =>
-    apiRequest<UploadSignaturePayload>(
-      `/uploads/signature${publicId ? `?publicId=${encodeURIComponent(publicId)}` : ""}`,
-    ),
-};
+import { api } from "./base";
+
+export const uploadsApi = api.injectEndpoints({
+  endpoints: (builder) => ({
+    getSignature: builder.query<UploadSignaturePayload, string | undefined>({
+      query: (publicId) => ({
+        url: `/uploads/signature${publicId ? `?publicId=${encodeURIComponent(publicId)}` : ""}`,
+      }),
+    }),
+  }),
+});
+
+export const { useLazyGetSignatureQuery } = uploadsApi;

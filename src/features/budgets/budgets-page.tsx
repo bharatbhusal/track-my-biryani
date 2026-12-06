@@ -1,28 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FiPlus } from "react-icons/fi";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { fetchBudgets } from "@/store/slices/budgetSlice";
-import { fetchAllBuckets } from "@/store/slices/bucketSlice";
+import { useListBudgetsQuery } from "@/lib/api/budgets";
 import { BudgetCard } from "@/features/budgets/components/budget-card";
 import { AddBudgetDialog } from "@/features/budgets/budget-form";
 
 export function BudgetsPage() {
-  const dispatch = useAppDispatch();
-  const groups = useAppSelector((s) => s.budgets.groups);
-  const loading = useAppSelector((s) => s.budgets.loading);
+  const { data: groups = [], isLoading: loading } = useListBudgetsQuery();
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    dispatch(fetchAllBuckets());
-    dispatch(fetchBudgets());
-  }, [dispatch]);
 
   if (loading && groups.length === 0) {
     return (

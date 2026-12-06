@@ -8,21 +8,23 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/modals/dialog";
 import GoogleMap from "@/components/maps/google-map";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { shallowEqual } from "react-redux";
+import { useAppSelector } from "@/store/hooks";
 import { toIsoBounds } from "@/lib/date-range";
-import { expensesApi } from "@/lib/api/expenses";
+import {
+  useDeleteExpenseMutation,
+  useGetExpenseQuery,
+  useSearchExpensesQuery,
+} from "@/lib/api/expenses";
 import { scopedExpenseRequest } from "@/lib/filters";
 import { personalBucketId } from "@/lib/filters";
 import { shareLink } from "@/lib/share";
-import { fetchExpenseDetail, deleteExpense } from "@/store/slices/expenseSlice";
-import { fetchAllBuckets } from "@/store/slices/bucketSlice";
+import { useAllBuckets } from "@/lib/api/buckets";
 import { ExpenseTable } from "./components/expense-table";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
 import { formatCurrency } from "@/lib/format";
 import { formatRelativeToNow, formatTimeAfter } from "@/lib/datetime";
 import { FiTrash2, FiEdit3, FiShare2 } from "react-icons/fi";
-import type { ExpenseItem, ExpenseEdit } from "@/constants/types/expense.types";
+import type { ExpenseEdit } from "@/constants/types/expense.types";
 
 type ExpenseDetailViewProps = {
   id: string;
@@ -30,76 +32,55 @@ type ExpenseDetailViewProps = {
 
 export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
   const router = useRouter();
-  const dispatch = useAppDispatch();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [recentPage, setRecentPage] = useState(1);
 
-  const expense = useAppSelector((s) => s.expenses.currentExpense, shallowEqual);
-
-  const expensesLoading = useAppSelector((s) => s.expenses.loading);
-  const [recent, setRecent] = useState<{
-    items: ExpenseItem[];
-    totalPages: number;
-    loading: boolean;
-  }>({ items: [], totalPages: 0, loading: true });
-  const localRange = useAppSelector((s) => s.ui.dateRange);
-  const buckets = useAppSelector((s) => s.buckets.allBuckets);
-  const currency = useAppSelector((s) => s.ui.currency);
+  const { data: expense, isLoading: expensesLoading, error: expenseError } = useGetExpenseQuery(id);
+  const [deleteExpense] = useDeleteExpenseMutation();
+  const localRange = useAppSelector((s) => s.preferences.dateRange);
+  const { buckets } = useAllBuckets();
+  const currency = useAppSelector((s) => s.preferences.currency);
 
   const isPersonalBucket = String(expense?.bucketId ?? "") === personalBucketId(buckets);
 
   useEffect(() => {
-    dispatch(fetchExpenseDetail(id))
-      .unwrap()
-      .catch(() => router.replace("/unauthorized?type=expense"));
-  }, [dispatch, id, router]);
-
-  useEffect(() => {
-    if (buckets.length === 0) {
-      dispatch(fetchAllBuckets());
-    }
-  }, [dispatch, buckets.length]);
+    if (expenseError) router.replace("/unauthorized?type=expense");
+  }, [expenseError, router]);
 
   const recentBounds = useMemo(() => toIsoBounds(localRange), [localRange]);
 
-  useEffect(() => {
-    if (!expense?.categoryId) return;
-    const bounds = recentBounds;
-    let cancelled = false;
-    expensesApi
-      .searchExpenses(
-        scopedExpenseRequest({
-          bucketId: expense.bucketId ?? undefined,
-          categoryId: expense.categoryId,
-          page: recentPage,
-          from: bounds.from,
-          to: bounds.to,
-        }),
-      )
-      .then((res) => {
-        if (cancelled) return;
-        if (res.items.length === 0 && recentPage > 1) {
-          setRecentPage(1);
-          return;
-        }
-        setRecent({
-          items: res.items,
-          totalPages: res.totalPages,
-          loading: false,
-        });
-      })
-      .catch(() => {
-        if (!cancelled)
-          setRecent({
-            items: [],
-            totalPages: 0,
-            loading: false,
-          });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [expense?.categoryId, expense?.bucketId, recentPage, recentBounds]);
+  const recentRequest = useMemo(
+    () =>
+      expense?.categoryId
+        ? scopedExpenseRequest({
+            bucketId: expense.bucketId ?? undefined,
+            categoryId: expense.categoryId,
+            page: recentPage,
+            from: recentBounds.from,
+            to: recentBounds.to,
+          })
+        : undefined,
+    [expense, recentPage, recentBounds],
+  );
+
+  const { data: recentResult, isLoading: recentLoading } = useSearchExpensesQuery(recentRequest!, {
+    skip: !recentRequest,
+  });
+
+  // ponytail: render-phase adjustment (guarded) instead of an effect so an
+  // out-of-range page falls back to 1 without a cascading render.
+  const [prevRecentEmpty, setPrevRecentEmpty] = useState(false);
+  const recentEmpty = Boolean(recentResult && recentResult.items.length === 0 && recentPage > 1);
+  if (recentEmpty !== prevRecentEmpty) {
+    setPrevRecentEmpty(recentEmpty);
+    if (recentEmpty) setRecentPage(1);
+  }
+
+  const recent = {
+    items: recentResult?.items ?? [],
+    totalPages: recentResult?.totalPages ?? 0,
+    loading: recentLoading,
+  };
 
   if (expensesLoading && !expense) {
     return (
@@ -141,7 +122,7 @@ export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
 
   const handleDelete = async () => {
     try {
-      await dispatch(deleteExpense(id)).unwrap();
+      await deleteExpense(id).unwrap();
       toast.success("Expense deleted");
       router.replace("/dashboard");
     } catch (error) {

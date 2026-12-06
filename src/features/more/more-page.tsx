@@ -12,23 +12,16 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/modals/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { fetchMe, logoutUser } from "@/store/slices/authSlice";
+import { useGetMeQuery, useLogoutMutation } from "@/lib/api/auth";
 
 export function MorePage() {
   const router = useRouter();
-  const dispatch = useAppDispatch();
   const { resolvedTheme, setTheme } = useTheme();
-
-  const authUser = useAppSelector((s) => s.auth.user);
-  const authLoading = useAppSelector((s) => s.auth.loading);
+  const { data: authUser, isLoading: authLoading } = useGetMeQuery();
+  const [logout] = useLogoutMutation();
 
   const [mounted, setMounted] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-
-  useEffect(() => {
-    dispatch(fetchMe());
-  }, [dispatch]);
 
   useEffect(() => {
     setMounted(true);
@@ -145,9 +138,7 @@ export function MorePage() {
         onCancel={() => setLogoutOpen(false)}
         onConfirm={async () => {
           try {
-            await dispatch(logoutUser()).unwrap();
-            // ponytail: slices already reset via rootReducerWithReset on auth/logout/fulfilled;
-            // persisted storage is overwritten with cleared state — no manual PURGE needed
+            await logout().unwrap();
             toast.success("Logged out");
             router.replace("/?login=1");
             router.refresh();

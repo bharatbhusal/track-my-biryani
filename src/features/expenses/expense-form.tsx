@@ -22,13 +22,19 @@ import { DropdownList } from "@/components/ui/dropdown-list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { getLocalDateTimeInputValue, toUtcIsoString } from "@/lib/datetime";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { fetchAllBuckets } from "@/store/slices/bucketSlice";
-import { fetchExpenseDetail, createExpense, updateExpense } from "@/store/slices/expenseSlice";
+import { useAppSelector } from "@/store/hooks";
+import { useAllBuckets } from "@/lib/api/buckets";
+import {
+  useCreateExpenseMutation,
+  useGetExpenseQuery,
+  useUpdateExpenseMutation,
+} from "@/lib/api/expenses";
 import { AddCategoryDialog } from "@/features/categories/components/add-category-dialog";
 import { AddBucketDialog } from "@/features/buckets/components/add-bucket-dialog";
-import { setDraftExpense, clearDraftExpense } from "@/store/slices/uiSlice";
-import { expensesApi } from "@/lib/api/expenses";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import { draftKey } from "@/store/slices/draftsSlice";
+import { toExpenseDraft, type ExpenseDraft } from "@/features/expenses/expense-draft";
+import { useLazySearchCategoriesQuery } from "@/lib/api/categories";
 import { personalBucketId, scopedCategoryRequest } from "@/lib/filters";
 import type { CategoryItem, CreateExpensePayload } from "@/constants/types/expense.types";
 
@@ -58,17 +64,19 @@ const FIELD_ORDER: (keyof FormValues)[] = [
 
 export function ExpenseForm({ id }: ExpenseFormProps) {
   const router = useRouter();
-  const dispatch = useAppDispatch();
-  const currency = useAppSelector((s) => s.ui.currency);
-  const locale = useAppSelector((s) => s.ui.locale);
+  const currency = useAppSelector((s) => s.preferences.currency);
+  const locale = useAppSelector((s) => s.preferences.locale);
   const isEditing = Boolean(id);
 
   const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const buckets = useAppSelector((s) => s.buckets.allBuckets);
+  const [searchCategories] = useLazySearchCategoriesQuery();
+  const { buckets } = useAllBuckets();
   const defaultBucketId = personalBucketId(buckets);
-  const currentExpense = useAppSelector((s) => s.expenses.currentExpense);
-  const expensesLoading = useAppSelector((s) => s.expenses.loading);
-  const draftExpense = useAppSelector((s) => s.ui.draftExpense);
+  const { data: currentExpense, isLoading: expensesLoading } = useGetExpenseQuery(id ?? "", {
+    skip: !isEditing || !id,
+  });
+  const [createExpense] = useCreateExpenseMutation();
+  const [updateExpense] = useUpdateExpenseMutation();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [addCategoryOpen, setAddCategoryOpen] = useState(false);
@@ -81,18 +89,6 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
 
   const availableBuckets = buckets.filter((b) => b.status === "accepted");
 
-  useEffect(() => {
-    if (buckets.length === 0) {
-      dispatch(fetchAllBuckets());
-    }
-  }, [dispatch, buckets.length]);
-
-  useEffect(() => {
-    if (isEditing && id) {
-      dispatch(fetchExpenseDetail(id));
-    }
-  }, [dispatch, isEditing, id]);
-
   const defaultValues = useCallback(() => {
     if (isEditing)
       return {
@@ -103,16 +99,6 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
         notes: "",
         bucketId: "",
       };
-    if (draftExpense && draftExpense.title && draftExpense.categoryId) {
-      return {
-        title: draftExpense.title ?? "",
-        amount: draftExpense.amount ?? undefined,
-        categoryId: draftExpense.categoryId ?? "",
-        paidAt: draftExpense.paidAt ?? getLocalDateTimeInputValue(),
-        notes: draftExpense.notes ?? "",
-        bucketId: "",
-      };
-    }
     return {
       title: "",
       amount: undefined,
@@ -121,7 +107,7 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
       notes: "",
       bucketId: "",
     };
-  }, [isEditing, draftExpense]);
+  }, [isEditing]);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -132,7 +118,7 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
     reset,
     control,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = form;
 
   const allValues = useWatch({
@@ -146,13 +132,16 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
 
   // ponytail: form categories are fetched locally per selected bucket so the
   // page's shared category slice keeps whatever the filters chose.
-  const loadCategories = useCallback((bucketId: string) => {
-    if (!bucketId) return;
-    expensesApi
-      .searchCategories(scopedCategoryRequest(bucketId))
-      .then((r) => setCategories(r.items))
-      .catch(() => setCategories([]));
-  }, []);
+  const loadCategories = useCallback(
+    (bucketId: string) => {
+      if (!bucketId) return;
+      searchCategories(scopedCategoryRequest(bucketId))
+        .unwrap()
+        .then((r) => setCategories(r.items))
+        .catch(() => setCategories([]));
+    },
+    [searchCategories],
+  );
 
   useEffect(() => {
     if (!watchedBucketId) {
@@ -162,14 +151,19 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
     loadCategories(watchedBucketId);
   }, [watchedBucketId, defaultBucketId, setValue, loadCategories]);
 
-  useEffect(() => {
-    if (!isEditing && allValues?.title) {
-      dispatch(setDraftExpense(allValues));
-    }
-  }, [allValues, isEditing, dispatch]);
+  const { clearDraft, saveNow, hasDraft } = useFormDraft<ExpenseDraft>(
+    isEditing && id
+      ? currentExpense?._id === id
+        ? draftKey("expense", id)
+        : null
+      : draftKey("expense"),
+    toExpenseDraft((allValues ?? {}) as Partial<ExpenseDraft>),
+    (values) => reset({ ...defaultValues(), ...values }),
+    { enabled: isDirty },
+  );
 
   useEffect(() => {
-    if (!isEditing) return;
+    if (!isEditing || hasDraft) return;
     if (!currentExpense) return;
 
     reset({
@@ -180,9 +174,10 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
       notes: currentExpense.notes,
       bucketId: currentExpense.bucketId ?? "",
     });
-  }, [currentExpense, reset, isEditing]);
+  }, [currentExpense, reset, isEditing, hasDraft]);
 
   const onSubmit = async (values: FormValues) => {
+    saveNow();
     setIsSubmitting(true);
     try {
       const payload: CreateExpensePayload = {
@@ -198,12 +193,13 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
       };
 
       if (isEditing && id) {
-        await dispatch(updateExpense({ id, payload })).unwrap();
+        await updateExpense({ id, payload }).unwrap();
+        clearDraft();
         toast.success("Expense updated");
         router.replace(`/expenses/${id}`);
       } else {
-        const created = await dispatch(createExpense(payload)).unwrap();
-        dispatch(clearDraftExpense());
+        const created = await createExpense(payload).unwrap();
+        clearDraft();
         toast.success("Expense created");
         router.replace(`/expenses/${created._id}`);
       }
@@ -383,7 +379,7 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
                         }}
                         options={availableBuckets.map((b) => ({
                           value: b._id as string,
-                          label: b.name,
+                          label: `${b.icon} ${b.name}`,
                         }))}
                         addLabel="Add new bucket"
                         onAddNew={() => setAddBucketOpen(true)}
@@ -445,7 +441,10 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
                 type="button"
                 variant="outline"
                 className="flex-1"
-                onClick={() => router.push(backLink)}
+                onClick={() => {
+                  clearDraft();
+                  router.push(backLink);
+                }}
               >
                 <FiArrowLeft aria-hidden="true" className="mr-1.5 h-4 w-4" />
                 Cancel

@@ -65,9 +65,9 @@ export function ExpenseTable({
   emptyMessage = "No expenses found",
   isSection = false,
 }: ExpenseTableProps) {
-  const locale = useAppSelector((s) => s.ui.locale);
-  const timezone = useAppSelector((s) => s.ui.timezone);
-  const currency = useAppSelector((s) => s.ui.currency);
+  const locale = useAppSelector((s) => s.preferences.locale);
+  const timezone = useAppSelector((s) => s.preferences.timezone);
+  const currency = useAppSelector((s) => s.preferences.currency);
 
   const renderSortIcon = (field: SortField) => {
     if (sortBy !== field || !order) return null;

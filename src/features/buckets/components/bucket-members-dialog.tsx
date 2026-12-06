@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Modal } from "@/components/modals/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { bucketsApi } from "@/lib/api/buckets";
-import { useAppDispatch } from "@/store/hooks";
-import { revokeInvite } from "@/store/slices/bucketSlice";
+import { useGetBucketStatsQuery, useRevokeInviteMutation } from "@/lib/api/buckets";
 import { bucketErrorMessage } from "../bucket-form";
 import type { BucketMemberWithName, BucketSummary } from "@/constants/types/bucket.types";
 
@@ -21,33 +19,21 @@ export function BucketMembersDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const dispatch = useAppDispatch();
-  const [members, setMembers] = useState<BucketMemberWithName[]>([]);
-  const [membersLoading, setMembersLoading] = useState(true);
+  const { data: detail, isLoading: membersLoading } = useGetBucketStatsQuery(
+    { id: bucket._id },
+    { skip: !open || !bucket._id },
+  );
+  const [revokeInvite] = useRevokeInviteMutation();
   const [revoking, setRevoking] = useState<BucketMemberWithName | null>(null);
   const [pending, setPending] = useState(false);
-
-  const loadMembers = async () => {
-    if (!bucket._id) return;
-    setMembersLoading(true);
-    try {
-      const detail = await bucketsApi.getBucketStats(bucket._id);
-      setMembers(detail.members);
-    } catch (err) {
-      toast.error(bucketErrorMessage(err, "Failed to load members"));
-    } finally {
-      setMembersLoading(false);
-    }
-  };
 
   const handleRevoke = async (member: BucketMemberWithName) => {
     if (!bucket._id) return;
     setPending(true);
     try {
-      await dispatch(revokeInvite({ id: bucket._id, userId: member.userId })).unwrap();
+      await revokeInvite({ id: bucket._id, userId: member.userId }).unwrap();
       toast.success(`Removed ${member.name || member.username || "member"}`);
       setRevoking(null);
-      await loadMembers();
     } catch (err) {
       toast.error(bucketErrorMessage(err, "Failed to remove member"));
     } finally {
@@ -64,12 +50,10 @@ export function BucketMembersDialog({
         subtitle="Manage access"
         description="Revoke pending invites or remove members."
       >
-        {/* ponytail: fetch on mount of the dialog instead of a parent callback — one mount, one fetch. */}
         <MembersBody
           loading={membersLoading}
-          members={members}
+          members={detail?.members ?? []}
           pending={pending}
-          onLoad={() => void loadMembers()}
           onRemove={setRevoking}
         />
       </Modal>
@@ -92,21 +76,13 @@ function MembersBody({
   loading,
   members,
   pending,
-  onLoad,
   onRemove,
 }: {
   loading: boolean;
   members: BucketMemberWithName[];
   pending: boolean;
-  onLoad: () => void;
   onRemove: (m: BucketMemberWithName) => void;
 }) {
-  // ponytail: load once when the dialog body first renders.
-  useEffect(() => {
-    onLoad();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   if (loading) {
     return (
       <div className="space-y-2">

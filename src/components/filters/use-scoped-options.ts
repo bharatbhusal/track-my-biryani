@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { bucketsApi } from "@/lib/api/buckets";
-import { expensesApi } from "@/lib/api/expenses";
+import { useLazyGetBucketStatsQuery } from "@/lib/api/buckets";
+import { useLazySearchCategoriesQuery } from "@/lib/api/categories";
 import type { BucketMemberWithName, BucketSummary } from "@/constants/types/bucket.types";
 import { scopedCategoryRequest } from "@/lib/filters";
 import type { CategoryItem } from "@/constants/types/expense.types";
@@ -38,6 +38,8 @@ export function useScopedOptions(
   isLoading: boolean;
   categoriesByBucket: Record<string, CategoryItem[]>;
 } {
+  const [getBucketStats] = useLazyGetBucketStatsQuery();
+  const [searchCategories] = useLazySearchCategoriesQuery();
   const [data, setData] = useState<{
     key: string | null;
     categories: CategoryItem[];
@@ -58,16 +60,16 @@ export function useScopedOptions(
     Promise.all([
       Promise.all(
         ids.map((id) =>
-          expensesApi
-            .searchCategories(scopedCategoryRequest(id))
+          searchCategories(scopedCategoryRequest(id))
+            .unwrap()
             .then((r) => r.items)
             .catch((): CategoryItem[] => []),
         ),
       ),
       Promise.all(
         ids.map((id) =>
-          bucketsApi
-            .getBucketStats(id)
+          getBucketStats({ id })
+            .unwrap()
             .then((d) => d.members)
             .catch((): BucketMemberWithName[] => []),
         ),
@@ -105,7 +107,7 @@ export function useScopedOptions(
     return () => {
       cancelled = true;
     };
-  }, [enabled, scopedIds, data.key]);
+  }, [enabled, scopedIds, data.key, getBucketStats, searchCategories]);
 
   return {
     categories: data.categories,
@@ -122,6 +124,7 @@ export function useAllBucketCategories(
   categoriesByBucket: Record<string, CategoryItem[]>;
   isLoading: boolean;
 } {
+  const [searchCategories] = useLazySearchCategoriesQuery();
   const [data, setData] = useState<{
     key: string | null;
     byBucket: Record<string, CategoryItem[]>;
@@ -147,8 +150,8 @@ export function useAllBucketCategories(
     }
     Promise.all(
       ids.map((id) =>
-        expensesApi
-          .searchCategories(scopedCategoryRequest(id))
+        searchCategories(scopedCategoryRequest(id))
+          .unwrap()
           .then((r) => r.items)
           .catch((): CategoryItem[] => []),
       ),
@@ -167,7 +170,7 @@ export function useAllBucketCategories(
     return () => {
       cancelled = true;
     };
-  }, [enabled, allIds, data.key]);
+  }, [enabled, allIds, data.key, searchCategories]);
 
   return {
     categoriesByBucket: data.byBucket,

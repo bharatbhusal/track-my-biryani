@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { FiPlus } from "react-icons/fi";
 import { toast } from "sonner";
 
@@ -10,8 +10,8 @@ import { ConfirmDialog } from "@/components/modals/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar } from "@/components/filters";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { fetchCategoriesWithStats, deleteCategory } from "@/store/slices/categorySlice";
+import { useAppSelector } from "@/store/hooks";
+import { useDeleteCategoryMutation, useListCategoriesWithStatsQuery } from "@/lib/api/categories";
 import { CategoryCard } from "@/features/categories/components/category-card";
 import { AddCategoryDialog } from "@/features/categories/components/add-category-dialog";
 import { formatCurrency } from "@/lib/format";
@@ -20,7 +20,7 @@ import { sortForVariant } from "@/components/filters/variants";
 import { StatCard } from "@/components/stat-card";
 
 export function CategoryManager() {
-  const dispatch = useAppDispatch();
+  const [deleteCategory] = useDeleteCategoryMutation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -29,27 +29,16 @@ export function CategoryManager() {
   const filterCriteria = filterState.filterCriteria;
   const sortCriteria = filterState.sortCriteria;
 
-  const [loadedFor, setLoadedFor] = useState(filterCriteria);
-  if (loadedFor !== filterCriteria) {
-    setLoadedFor(filterCriteria);
-  }
-
-  const currency = useAppSelector((s) => s.ui.currency);
-  const categoriesWithStats = useAppSelector((s) => s.categories.itemsWithStats);
-
-  useEffect(() => {
-    dispatch(
-      fetchCategoriesWithStats({
-        filterCriteria: categoryCriteria(filterCriteria, "categories"),
-        sortCriteria: sortForVariant("categories", sortCriteria),
-      }),
-    );
-  }, [dispatch, filterCriteria, sortCriteria]);
+  const currency = useAppSelector((s) => s.preferences.currency);
+  const { data: categoriesWithStats } = useListCategoriesWithStatsQuery({
+    filterCriteria: categoryCriteria(filterCriteria, "categories"),
+    sortCriteria: sortForVariant("categories", sortCriteria),
+  });
 
   const handleDelete = async () => {
     if (!deletingId) return;
     try {
-      await dispatch(deleteCategory(deletingId)).unwrap();
+      await deleteCategory(deletingId).unwrap();
       toast.success("Category deleted");
       setDeletingId(null);
     } catch (error) {

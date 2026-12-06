@@ -10,23 +10,23 @@ import { CashFlowChart } from "@/components/charts/cash-flow-chart";
 import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import { ExpenseTable } from "@/features/expenses/components/expense-table";
 import { BucketCard } from "@/features/buckets/components/bucket-card";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { fetchAllBuckets, fetchBucketDetail } from "@/store/slices/bucketSlice";
-import { expensesApi } from "@/lib/api/expenses";
+import { useAppSelector } from "@/store/hooks";
+import { useGetBucketStatsQuery } from "@/lib/api/buckets";
+import { useGetChartDataQuery, useSearchExpensesQuery } from "@/lib/api/expenses";
 import { expenseCriteriaForVariant } from "@/lib/filters";
-import type { ChartData } from "@/constants/types/analytics.types";
-import type { ExpenseItem } from "@/constants/types/expense.types";
 import type { ExpenseFilterCriteria } from "@/constants/types/search.types";
 import type { BucketSummary } from "@/constants/types/bucket.types";
 
 export function BucketDetailView({ id }: { id: string }) {
   const router = useRouter();
-  const dispatch = useAppDispatch();
   const [page, setPage] = useState(1);
 
   const sortCriteria = useAppSelector((s) => s.filters.bucket.sortCriteria);
   const filterCriteria = useAppSelector((s) => s.filters.bucket.filterCriteria);
-  const currentBucket = useAppSelector((s) => s.buckets.currentBucket);
+  const { data: currentBucket, error: bucketError } = useGetBucketStatsQuery({
+    id,
+    filterCriteria,
+  });
 
   const scopedCriteria = useMemo(() => {
     const base = expenseCriteriaForVariant(
@@ -39,64 +39,23 @@ export function BucketDetailView({ id }: { id: string }) {
     } as unknown as typeof filterCriteria;
   }, [filterCriteria, id]);
 
-  const [expenseList, setExpenseList] = useState<{
-    items: ExpenseItem[];
-    totalPages: number;
-    loading: boolean;
-  }>({ items: [], totalPages: 0, loading: true });
-  const { items: expenses, totalPages: expensesTotalPages, loading: expensesLoading } = expenseList;
-
-  const [chartData, setChartData] = useState<ChartData | null>(null);
-  const [chartLoading, setChartLoading] = useState(true);
-
   const effectiveSort = useMemo(() => sortForVariant("bucket", sortCriteria), [sortCriteria]);
 
   useEffect(() => {
-    dispatch(fetchAllBuckets());
-  }, [dispatch]);
+    if (bucketError) router.replace("/unauthorized?type=bucket");
+  }, [bucketError, router]);
 
-  useEffect(() => {
-    dispatch(fetchBucketDetail(id))
-      .unwrap()
-      .catch(() => router.replace("/unauthorized?type=bucket"));
-  }, [dispatch, id, router, filterCriteria]);
+  const { data: chartData, isLoading: chartLoading } = useGetChartDataQuery(
+    scopedCriteria as unknown as ExpenseFilterCriteria,
+  );
+  const { data: expenseResult, isLoading: expensesLoading } = useSearchExpensesQuery({
+    filterCriteria: scopedCriteria as unknown as ExpenseFilterCriteria,
+    sortCriteria: effectiveSort,
+    pagination: { page, pageSize: 20 },
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    expensesApi
-      .getChartData({ filterCriteria: scopedCriteria as unknown as ExpenseFilterCriteria })
-      .then((data) => {
-        if (cancelled) return;
-        setChartData(data);
-        setChartLoading(false);
-      })
-      .catch(() => {
-        if (!cancelled) setChartLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [scopedCriteria]);
-
-  useEffect(() => {
-    let cancelled = false;
-    expensesApi
-      .searchExpenses({
-        filterCriteria: scopedCriteria as unknown as ExpenseFilterCriteria,
-        sortCriteria: effectiveSort,
-        pagination: { page, pageSize: 20 },
-      })
-      .then((res) => {
-        if (cancelled) return;
-        setExpenseList({ items: res.items, totalPages: res.totalPages, loading: false });
-      })
-      .catch(() => {
-        if (!cancelled) setExpenseList({ items: [], totalPages: 0, loading: false });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [scopedCriteria, page, effectiveSort]);
+  const expenses = expenseResult?.items ?? [];
+  const expensesTotalPages = expenseResult?.totalPages ?? 0;
 
   const bucketSummary = useMemo((): BucketSummary | null => {
     if (!currentBucket) return null;

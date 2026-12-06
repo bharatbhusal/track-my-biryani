@@ -1,4 +1,3 @@
-import { apiRequest } from "@/lib/api/client";
 import type {
   AuthUser,
   GoogleStartPayload,
@@ -7,18 +6,48 @@ import type {
   UpdateCredentialsPayload,
 } from "@/constants/types/auth.types";
 
-export const authApi = {
-  login: (input: LoginPayload) =>
-    apiRequest<AuthUser>("/auth/login", { method: "POST", body: input }),
-  me: () => apiRequest<ProfileUser>("/auth/me"),
-  logout: () => apiRequest<{ message: string }>("/auth/logout", { method: "POST" }),
-  startGoogle: (input: GoogleStartPayload) =>
-    apiRequest<{ url: string }>("/auth/google/start", { method: "POST", body: input }),
-  unlinkGoogle: () => apiRequest<{ linked: boolean }>("/auth/unlink", { method: "POST" }),
-  updateCredentials: (input: UpdateCredentialsPayload) =>
-    apiRequest<{ updated: boolean }>("/auth/credentials", { method: "PATCH", body: input }),
-  checkUsername: (username: string) =>
-    apiRequest<{ available: boolean }>(
-      `/auth/check-username?username=${encodeURIComponent(username)}`,
-    ),
-};
+import { api } from "./base";
+
+export const authApi = api.injectEndpoints({
+  endpoints: (builder) => ({
+    getMe: builder.query<ProfileUser, void>({
+      query: () => ({ url: "/auth/me" }),
+      providesTags: ["Auth"],
+    }),
+    login: builder.mutation<AuthUser, LoginPayload>({
+      query: (body) => ({ url: "/auth/login", method: "POST", body }),
+      invalidatesTags: ["Auth"],
+    }),
+    logout: builder.mutation<{ message: string }, void>({
+      query: () => ({ url: "/auth/logout", method: "POST" }),
+      invalidatesTags: ["Auth"],
+    }),
+    startGoogle: builder.mutation<{ url: string }, GoogleStartPayload>({
+      query: (body) => ({ url: "/auth/google/start", method: "POST", body }),
+    }),
+    unlinkGoogle: builder.mutation<{ linked: boolean }, void>({
+      query: () => ({ url: "/auth/unlink", method: "POST" }),
+      invalidatesTags: ["Auth"],
+    }),
+    updateCredentials: builder.mutation<{ updated: boolean }, UpdateCredentialsPayload>({
+      query: (body) => ({ url: "/auth/credentials", method: "PATCH", body }),
+      invalidatesTags: ["Auth"],
+    }),
+    checkUsername: builder.query<{ available: boolean }, string>({
+      query: (username) => ({
+        url: `/auth/check-username?username=${encodeURIComponent(username)}`,
+      }),
+    }),
+  }),
+});
+
+export const {
+  useGetMeQuery,
+  useLoginMutation,
+  useLogoutMutation,
+  useStartGoogleMutation,
+  useUnlinkGoogleMutation,
+  useUpdateCredentialsMutation,
+  useCheckUsernameQuery,
+  useLazyCheckUsernameQuery,
+} = authApi;

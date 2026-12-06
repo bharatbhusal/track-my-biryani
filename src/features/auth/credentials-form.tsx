@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { authApi } from "@/lib/api/auth";
+import { useUpdateCredentialsMutation } from "@/lib/api/auth";
 import { useUsernameAvailability } from "@/hooks/use-username-availability";
 
 const schema = z.object({
@@ -37,6 +37,7 @@ export function CredentialsForm({
   isGoogleLinked: boolean;
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [updateCredentials] = useUpdateCredentialsMutation();
 
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -51,7 +52,7 @@ export function CredentialsForm({
   const fieldErrors = errors as Record<string, { message?: string }>;
   const getFieldError = (field: string) => fieldErrors[field]?.message;
 
-  const username = (watch("username") ?? "");
+  const username = watch("username") ?? "";
   const isPasswordFieldRequired = !hasPassword;
   const usernameStatus = useUsernameAvailability({ value: username });
 
@@ -71,7 +72,7 @@ export function CredentialsForm({
 
     setIsSubmitting(true);
     try {
-      await authApi.updateCredentials(updates);
+      await updateCredentials(updates).unwrap();
       toast.success("Credentials updated.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Update failed");
@@ -118,9 +119,7 @@ export function CredentialsForm({
               name={"password" as const}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Password{isPasswordFieldRequired ? " *" : ""}
-                  </FormLabel>
+                  <FormLabel>Password{isPasswordFieldRequired ? " *" : ""}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"

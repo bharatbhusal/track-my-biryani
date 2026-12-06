@@ -22,8 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { GoogleButton } from "@/features/auth/google-button";
 import { cn } from "@/lib/utils";
-import { useAppDispatch } from "@/store/hooks";
-import { loginUser } from "@/store/slices/authSlice";
+import { useLoginMutation } from "@/lib/api/auth";
 
 const loginSchema = z.object({
   username: z
@@ -46,7 +45,7 @@ export function LoginForm({
   className?: string;
 }) {
   const router = useRouter();
-  const dispatch = useAppDispatch();
+  const [login] = useLoginMutation();
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
@@ -67,16 +66,14 @@ export function LoginForm({
 
   const onSubmit = async (values: LoginValues) => {
     try {
-      await dispatch(loginUser(values)).unwrap();
+      await login(values).unwrap();
       toast.success("Welcome back");
       const destination = nextPath?.startsWith("/") ? nextPath : "/";
       router.replace(destination);
       router.refresh();
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : ((error as { message?: string })?.message ?? "Unable to sign in");
+        (error as { data?: { message?: string } })?.data?.message ?? "Unable to sign in";
       toast.error(message);
     }
   };

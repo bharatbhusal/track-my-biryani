@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/modals/dialog";
 import { Label } from "@/components/ui/label";
-import { uploadsApi } from "@/lib/api/uploads";
+import { useLazyGetSignatureQuery } from "@/lib/api/uploads";
 import { buildUploadPublicId } from "@/lib/naming";
 import {
   compressImageIfNeeded,
@@ -36,6 +36,7 @@ function getExtension(url: string): string {
 export function GlimpsesUpload({ value, onChange, expenseTitle = "expense" }: GlimpsesUploadProps) {
   const [uploading, setUploading] = useState<UploadingItem[]>([]);
   const [clickedImage, setClickedImage] = useState<string | null>(null);
+  const [getSignature] = useLazyGetSignatureQuery();
 
   const hasPending = uploading.some((item) => item.status === "uploading");
 
@@ -70,7 +71,7 @@ export function GlimpsesUpload({ value, onChange, expenseTitle = "expense" }: Gl
         try {
           const preparedFile = await compressImageIfNeeded(item.file);
           const publicId = buildUploadPublicId(expenseTitle || "expense");
-          const signature = await uploadsApi.getSignature(publicId);
+          const signature = await getSignature(publicId).unwrap();
 
           const uploaded = await uploadImageToCloudinary(preparedFile, signature, (progress) => {
             setUploading((current) =>

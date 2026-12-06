@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import type { ProfileUser, UpdateCredentialsPayload } from "@/constants/types/auth.types";
 import { USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from "@/constants/validation";
 import { useUsernameAvailability } from "@/hooks/use-username-availability";
-import { authApi } from "@/lib/api/auth";
+import { useUpdateCredentialsMutation } from "@/lib/api/auth";
 
 const profileSchema = z.object({
   name: z.string().trim().min(1, "Full name is required"),
@@ -48,6 +48,7 @@ export function EditProfileDialog({
   onClose: () => void;
   onRefresh: () => Promise<void>;
 }) {
+  const [updateCredentials] = useUpdateCredentialsMutation();
   const form = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
@@ -95,7 +96,7 @@ export function EditProfileDialog({
     if (profile.hasPassword && values.password) updates.password = values.password;
 
     try {
-      await authApi.updateCredentials(updates);
+      await updateCredentials(updates).unwrap();
       await onRefresh();
       toast.success("Profile updated.");
       onClose();

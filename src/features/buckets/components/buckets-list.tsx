@@ -1,26 +1,27 @@
 "use client";
 
-import { useEffect } from "react";
-
-import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { BucketCard } from "@/features/buckets/components/bucket-card";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { fetchBuckets } from "@/store/slices/bucketSlice";
+import { sortForVariant } from "@/components/filters/variants";
+import { useSearchBucketsQuery } from "@/lib/api/buckets";
+import { bucketCriteria } from "@/lib/filters";
+import { useAppSelector } from "@/store/hooks";
 
 // ponytail: the bucket list lives with the buckets feature; the settings
 // buckets page composes it with invitations/requests sections.
 export function BucketsList() {
-  const dispatch = useAppDispatch();
-  const { buckets, loading } = useAppSelector((s) => s.buckets);
-  const sortCriteria = useAppSelector((s) => s.filters.buckets.sortCriteria);
-  const filterCriteria = useAppSelector((s) => s.filters.buckets.filterCriteria);
+  const { filterCriteria, sortCriteria, pagination } = useAppSelector((s) => s.filters.buckets);
 
-  useEffect(() => {
-    dispatch(fetchBuckets());
-  }, [dispatch, sortCriteria, filterCriteria]);
+  const { data, isLoading } = useSearchBucketsQuery({
+    filterCriteria: bucketCriteria(filterCriteria, "buckets"),
+    sortCriteria: sortForVariant("buckets", sortCriteria),
+    pagination,
+  });
 
-  if (loading && buckets.length === 0) {
+  const buckets = (data?.items ?? []).filter((bucket) => bucket.status === "accepted");
+
+  if (isLoading && buckets.length === 0) {
     return (
       <div className="space-y-2">
         <Skeleton className="h-16 w-full" />

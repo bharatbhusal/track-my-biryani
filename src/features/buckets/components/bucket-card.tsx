@@ -9,8 +9,8 @@ import { ConfirmDialog, Modal } from "@/components/modals/dialog";
 import { CardMenu } from "@/components/ui/card-menu";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
 import { formatCurrency } from "@/lib/format";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
-import { deleteBucket, leaveBucket } from "@/store/slices/bucketSlice";
+import { useAppSelector } from "@/store/hooks";
+import { useDeleteBucketMutation, useLeaveBucketMutation } from "@/lib/api/buckets";
 import { BucketForm, bucketErrorMessage } from "../bucket-form";
 import { BucketInviteDialog } from "./bucket-invite-dialog";
 import { BucketMembersDialog } from "./bucket-members-dialog";
@@ -23,8 +23,9 @@ type BucketCardProps = {
 };
 
 export function BucketCard({ bucket, onDelete, onLeave }: BucketCardProps) {
-  const dispatch = useAppDispatch();
-  const currency = useAppSelector((s) => s.ui.currency);
+  const [deleteBucket] = useDeleteBucketMutation();
+  const [leaveBucket] = useLeaveBucketMutation();
+  const currency = useAppSelector((s) => s.preferences.currency);
 
   const isOwner = bucket.role === "owner";
   const isPersonal = Boolean(bucket.isPersonal);
@@ -38,7 +39,7 @@ export function BucketCard({ bucket, onDelete, onLeave }: BucketCardProps) {
   const handleDelete = async () => {
     if (!bucket._id) return;
     try {
-      await dispatch(deleteBucket(bucket._id)).unwrap();
+      await deleteBucket(bucket._id).unwrap();
       toast.success("Bucket deleted");
       setDeleting(false);
       onDelete?.();
@@ -50,7 +51,7 @@ export function BucketCard({ bucket, onDelete, onLeave }: BucketCardProps) {
   const handleLeave = async () => {
     if (!bucket._id) return;
     try {
-      await dispatch(leaveBucket(bucket._id)).unwrap();
+      await leaveBucket(bucket._id).unwrap();
       toast.success(`Left ${bucket.name}`);
       setLeaving(false);
       onLeave?.();

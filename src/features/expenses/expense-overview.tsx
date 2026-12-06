@@ -22,7 +22,7 @@ const currencyKeys = new Set([
 ]);
 
 export function ExpenseOverview({ data, isLoading }: ExpenseOverviewProps) {
-  const currency = useAppSelector((s) => s.ui.currency);
+  const currency = useAppSelector((s) => s.preferences.currency);
 
   return (
     <div>

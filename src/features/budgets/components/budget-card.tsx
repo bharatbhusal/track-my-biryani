@@ -7,8 +7,9 @@ import { ConfirmDialog } from "@/components/modals/dialog";
 import { CardMenu } from "@/components/ui/card-menu";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
 import { BudgetFormDialog } from "@/features/budgets/budget-form";
-import { useAppSelector, useAppDispatch } from "@/store/hooks";
-import { deleteBudget } from "@/store/slices/budgetSlice";
+import { useAppSelector } from "@/store/hooks";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { useDeleteBudgetMutation } from "@/lib/api/budgets";
 import type { BudgetItem } from "@/constants/types/budget.types";
 import { formatCurrency } from "@/lib/format";
 import { toast } from "sonner";
@@ -20,9 +21,9 @@ const periodLabel: Record<string, string> = {
 };
 
 export function BudgetCard({ budget }: { budget: BudgetItem }) {
-  const dispatch = useAppDispatch();
-  const authUser = useAppSelector((s) => s.auth.user);
-  const currency = useAppSelector((s) => s.ui.currency);
+  const [deleteBudget] = useDeleteBudgetMutation();
+  const authUser = useCurrentUser();
+  const currency = useAppSelector((s) => s.preferences.currency);
   const isOwner = authUser?.id === budget.ownerId;
 
   const [editOpen, setEditOpen] = useState(false);
@@ -108,7 +109,7 @@ export function BudgetCard({ budget }: { budget: BudgetItem }) {
         onCancel={() => setDeleteOpen(false)}
         onConfirm={async () => {
           try {
-            await dispatch(deleteBudget(budget._id)).unwrap();
+            await deleteBudget(budget._id).unwrap();
             toast.success("Budget deleted");
             setDeleteOpen(false);
           } catch (e) {

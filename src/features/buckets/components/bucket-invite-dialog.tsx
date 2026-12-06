@@ -8,8 +8,7 @@ import { Modal } from "@/components/modals/dialog";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { shareLink } from "@/lib/share";
-import { useAppDispatch } from "@/store/hooks";
-import { inviteUser } from "@/store/slices/bucketSlice";
+import { useInviteUserMutation } from "@/lib/api/buckets";
 import { bucketErrorMessage } from "../bucket-form";
 import type { BucketSummary } from "@/constants/types/bucket.types";
 
@@ -22,7 +21,7 @@ export function BucketInviteDialog({
   open: boolean;
   onClose: () => void;
 }) {
-  const dispatch = useAppDispatch();
+  const [inviteUser] = useInviteUserMutation();
   const [inviteUsername, setInviteUsername] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -37,7 +36,7 @@ export function BucketInviteDialog({
     if (!username) return;
     setPending(true);
     try {
-      await dispatch(inviteUser({ id: bucket._id, username })).unwrap();
+      await inviteUser({ id: bucket._id, username }).unwrap();
       toast.success(`Invited ${username}`);
       onClose();
       setInviteUsername("");

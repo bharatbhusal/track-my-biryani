@@ -7,6 +7,7 @@ import { persistStore } from "redux-persist";
 
 import { ToastProvider } from "@/components/ui/toast-provider";
 import { PwaProvider } from "@/components/providers/pwa-provider";
+import { SessionBootstrap } from "@/components/providers/session-bootstrap";
 import { AppThemeProvider } from "@/components/providers/theme-provider";
 import { makeStore } from "@/store";
 
@@ -18,9 +19,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <AppThemeProvider>
       <Provider store={store}>
         <PersistGate loading={null} persistor={persistor}>
-          <PwaProvider />
-          {children}
-          <ToastProvider />
+          <SessionBootstrap>
+            <PwaProvider />
+            {children}
+            <ToastProvider />
+          </SessionBootstrap>
         </PersistGate>
       </Provider>
     </AppThemeProvider>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FiCheck, FiX } from "react-icons/fi";
 import { toast } from "sonner";
 
@@ -9,12 +9,11 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/modals/dialog";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
 import { bucketErrorMessage } from "@/features/buckets/bucket-form";
-import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
-  acceptIncomingRequest,
-  declineIncomingRequest,
-  fetchIncomingRequests,
-} from "@/store/slices/bucketSlice";
+  useAcceptRequestMutation,
+  useDeclineRequestMutation,
+  useGetIncomingRequestsQuery,
+} from "@/lib/api/buckets";
 
 type ConfirmRequest = {
   bucketId: string;
@@ -24,15 +23,12 @@ type ConfirmRequest = {
 };
 
 export function IncomingRequestsSection() {
-  const dispatch = useAppDispatch();
-  const { incomingRequests } = useAppSelector((s) => s.buckets);
+  const { data: incomingRequests = [] } = useGetIncomingRequestsQuery();
+  const [acceptRequest] = useAcceptRequestMutation();
+  const [declineRequest] = useDeclineRequestMutation();
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [accepting, setAccepting] = useState<ConfirmRequest | null>(null);
   const [declining, setDeclining] = useState<ConfirmRequest | null>(null);
-
-  useEffect(() => {
-    dispatch(fetchIncomingRequests());
-  }, [dispatch]);
 
   if (incomingRequests.length === 0) return null;
 
@@ -40,7 +36,7 @@ export function IncomingRequestsSection() {
     const key = `${bucketId}:${userId}`;
     setPendingKey(key);
     try {
-      await dispatch(acceptIncomingRequest({ id: bucketId, userId })).unwrap();
+      await acceptRequest({ id: bucketId, userId }).unwrap();
       toast.success(`Approved ${name}`);
       setAccepting(null);
     } catch (err) {
@@ -54,7 +50,7 @@ export function IncomingRequestsSection() {
     const key = `${bucketId}:${userId}`;
     setPendingKey(key);
     try {
-      await dispatch(declineIncomingRequest({ id: bucketId, userId })).unwrap();
+      await declineRequest({ id: bucketId, userId }).unwrap();
       toast.success(`Declined ${name}`);
       setDeclining(null);
     } catch (err) {

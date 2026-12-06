@@ -13,9 +13,7 @@
 - **Cloudinary**: secure media uploads and transformations.
 - **react-hook-form + @hookform/resolvers**: form state management with Zod integration.
 - **Recharts**: charting library for dashboard (bar, line charts).
-- **Leaflet + react-leaflet**: map display for expense locations.
 - **Sonner**: toast notifications.
-- **date-fns**: date manipulation utilities.
 - **Embla Carousel**: image carousel for expense detail view.
 - **Radix UI**: accessible primitives (Dialog, Label, Popover, Slot).
 - **TanStack Table**: expense list table with sorting.

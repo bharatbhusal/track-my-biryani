@@ -51,15 +51,19 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     body: toRequestBody(body, hasBody),
   });
 
-  const payload = (await response.json()) as ApiResponse<T>;
+  const contentType = response.headers.get("content-type") ?? "";
+  const payload = contentType.includes("application/json")
+    ? ((await response.json()) as ApiResponse<T>)
+    : undefined;
 
-  if (!response.ok || !payload.success) {
-    const message = payload.success ? "Request failed" : payload.error.message;
-    const code = payload.success ? undefined : payload.error.code;
+  if (!response.ok || (payload && !payload.success)) {
+    const message =
+      payload && !payload.success ? payload.error.message : response.statusText || "Request failed";
+    const code = payload && !payload.success ? payload.error.code : undefined;
     throw new ApiClientError(message, response.status, code);
   }
 
-  return payload.data;
+  return (payload?.success ? payload.data : undefined) as T;
 }
 
 export { ApiClientError };
