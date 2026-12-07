@@ -11,8 +11,6 @@ import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/modals/dialog";
 import { useAllBuckets } from "@/lib/api/buckets";
 import { useCreateBudgetMutation, useUpdateBudgetMutation } from "@/lib/api/budgets";
-import { useFormDraft } from "@/hooks/use-form-draft";
-import { draftKey } from "@/store/slices/draftsSlice";
 import { useLazySearchCategoriesQuery } from "@/lib/api/categories";
 import { scopedCategoryRequest } from "@/lib/filters";
 import type { BudgetItem } from "@/constants/types/budget.types";
@@ -38,26 +36,15 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
   const [cats, setCats] = useState<CategoryItem[]>([]);
   const [searchCategories] = useLazySearchCategoriesQuery();
 
-  const { clearDraft, saveNow, hasDraft } = useFormDraft(
-    open ? (budget ? draftKey("budget", budget._id) : draftKey("budget")) : null,
-    { bucketId, categoryId, amount, period },
-    (draft) => {
-      setBucketId(draft.bucketId);
-      setCategoryId(draft.categoryId);
-      setAmount(draft.amount);
-      setPeriod(draft.period);
-    },
-  );
-
-  // reset when budget changes or open, unless a draft is waiting to restore
+  // reset when budget changes or open
   useEffect(() => {
-    if (open && !hasDraft) {
+    if (open) {
       setBucketId(budget?.bucketId ?? buckets[0]?._id ?? "");
       setCategoryId(budget?.categoryId ?? "");
       setAmount(String(budget?.amount ?? ""));
       setPeriod(budget?.period ?? "monthly");
     }
-  }, [open, budget, buckets, hasDraft]);
+  }, [open, budget, buckets]);
 
   useEffect(() => {
     if (!open || !bucketId) return;
@@ -69,7 +56,6 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    saveNow();
     const num = Number(amount);
     if (!bucketId) return toast.error("Select a bucket");
     if (!num || num <= 0) return toast.error("Enter a valid amount");
@@ -96,7 +82,6 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
         }).unwrap();
         toast.success("Budget created");
       }
-      clearDraft();
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save budget");
@@ -170,7 +155,6 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
             type="button"
             variant="ghost"
             onClick={() => {
-              clearDraft();
               onClose();
             }}
             disabled={loading}

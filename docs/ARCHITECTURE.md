@@ -6,7 +6,7 @@
 - **Composition**: Feature-first components under `src/features/*`; reusable UI in `src/components/ui`.
 - **Design System**: CSS custom properties for theming (light/dark), glassmorphism aesthetics, Tailwind CSS v4.
 - **Animations**: GSAP for page transitions (`usePageTransition`), staggered `data-animate` entry animations.
-- **State**: Redux Toolkit. RTK Query (`src/lib/api/*`) owns all server state; `preferences`, `filters` and `drafts` are persisted to localStorage via redux-persist, and `ui` holds ephemeral UI state only.
+- **State**: Redux Toolkit. RTK Query (`src/lib/api/*`) owns all server state; `preferences` and `filters` are persisted to localStorage via redux-persist, and `ui` holds ephemeral UI state only.
 
 ## Backend Architecture
 
@@ -140,9 +140,8 @@ Dashboard data is computed client-side using Redux selectors:
 - One RTK Query service (`src/lib/api/base.ts`) wraps the single `apiRequest` transport (`src/lib/api/client.ts`); every app HTTP call goes through it.
 - Domain endpoint modules (`auth`, `buckets`, `categories`, `budgets`, `expenses`, `audit`, `uploads`) inject endpoints and export generated hooks. Components never call `fetch` or `apiRequest` directly.
 - Mutations invalidate tags (`Expense`, `ExpenseList`, `ExpenseStats`, `Category`, `CategoryList`, `Bucket`, `BucketList`, `BucketRequest`, `Budget`, `AuditLog`, `Auth`) so related queries refetch automatically; no thunk refetches another thunk.
-- Redux client state: `preferences` (locale, currency, timezone, global date range), `filters` (per-variant filter/sort/pagination), `drafts` (in-progress form values), and `ui` (ephemeral).
-- Persistence is whitelisted to `preferences`, `filters` and `drafts`; the RTK Query cache is never persisted. Logout dispatches `sessionEnded`, which resets those slices, drops the query cache and purges storage.
-- Form drafts save on change (debounced), survive a failed submit or reload, and clear on success or explicit cancel.
+- Redux client state: `preferences` (locale, currency, timezone, global date range), `filters` (per-variant filter/sort/pagination), and `ui` (ephemeral).
+- Persistence is whitelisted to `preferences` and `filters`; the RTK Query cache is never persisted. Logout dispatches `sessionEnded`, which resets those slices, drops the query cache and purges storage.
 
 ## PWA
 
@@ -161,10 +160,10 @@ Dashboard data is computed client-side using Redux selectors:
 - `components/ui`: design system; shared, reusable UI components.
 - `components/charts`: chart components (bar, line) with time-range support.
 - `components/providers`: React context providers (theme, query client, app-level providers).
-- `hooks`: cross-feature hooks (`use-current-user`, `use-form-draft`, `use-username-availability`).
+- `hooks`: cross-feature hooks (`use-current-user`, `use-username-availability`).
 - `repositories`: Mongoose repository pattern; queries and mutations on collections.
 - `services`: business logic (auth, audit, expense, category, user); stateless and reusable.
-- `store`: `api` cache plus `preferences`, `filters`, `drafts` and `ui` slices; `persist.ts` owns the storage whitelist and migration.
+- `store`: `api` cache plus `preferences`, `filters` and `ui` slices; `persist.ts` owns the storage whitelist and migration.
 - `controllers`: request/response handling (expense, category, user, audit controllers).
 - `app/api`: route handlers; thin wrappers that delegate to controllers.
 - `app/[domain]`: pages for each feature (expenses, categories, dashboard, settings).

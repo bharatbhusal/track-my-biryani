@@ -3,7 +3,7 @@
 ## User Journeys
 
 1. **Authentication**: Google sign-in or username/password login redirects to dashboard; Google sign-in creates an account on first use.
-2. **Quick Add**: Click quick-add button → navigates to `/expenses/new` page → form auto-saves draft to localStorage (400ms debounce) → submit records expense.
+2. **Quick Add**: Click quick-add button → navigates to `/expenses/new` page → submit records expense.
 3. **Dashboard**: View KPIs, category breakdown, and trends.
 4. **Expense Details**: Click expense → view full metadata (notes), image carousel, location map.
 5. **Expense Management**: Search, filter, sort expenses → inline quick actions (view, edit, delete).
@@ -12,8 +12,6 @@
 ## Quick Add Flow
 
 - **Page Navigation**: Quick-add FAB navigates to `/expenses/new` page.
-- **Draft Autosave**: Form values auto-save to localStorage (debounced) while form has content.
-- **Restore on Return**: If user navigates away and returns, draft is restored.
 - **Image Upload**: Client-side compression (> 5MB), deterministic naming, and Cloudinary signed upload with progress indicator.
 - **Location**: Auto-detects geolocation on mount; user can override.
 
@@ -81,14 +79,12 @@ flowchart TD
 ```mermaid
 flowchart TD
   A[Click Quick-Add FAB] --> B[Navigate to /expenses/new]
-  B --> C[Form Auto-Saves Draft]
-  C --> D[User Selects Image]
-  D --> E[Compress if >5MB]
-  E --> F[Detect Location]
-  F --> G[POST /api/expenses]
-  G --> H[Invalidate Caches]
-  H --> I[Redirect to /expenses/:id + Toast]
-  I --> J[Clear Draft]
+  B --> C[User Selects Image]
+  C --> D[Compress if >5MB]
+  D --> E[Detect Location]
+  E --> F[POST /api/expenses]
+  F --> G[Invalidate Caches]
+  G --> H[Redirect to /expenses/:id + Toast]
 ```
 
 ### Expense Detail Flow

@@ -10,8 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { EmojiPickerField } from "@/components/forms/emoji-picker-field";
 import { useCreateBucketMutation, useUpdateBucketMutation } from "@/lib/api/buckets";
-import { useFormDraft } from "@/hooks/use-form-draft";
-import { draftKey } from "@/store/slices/draftsSlice";
 import type { BucketSummary } from "@/constants/types/bucket.types";
 
 export function bucketErrorMessage(err: unknown, fallback: string): string {
@@ -42,14 +40,7 @@ export function BucketForm({ bucket, onSuccess, onCancel }: BucketFormProps) {
 
   const isEditing = Boolean(bucket);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { isDirty },
-  } = useForm<FormValues>({
+  const { register, handleSubmit, setValue, watch } = useForm<FormValues>({
     defaultValues: {
       name: bucket?.name ?? "",
       icon: bucket?.icon ?? "📁",
@@ -57,16 +48,8 @@ export function BucketForm({ bucket, onSuccess, onCancel }: BucketFormProps) {
   });
 
   const iconValue = watch("icon");
-  const values = watch();
-  const { clearDraft, saveNow } = useFormDraft<FormValues>(
-    bucket?._id ? draftKey("bucket", bucket._id) : draftKey("bucket"),
-    values,
-    (draft) => reset(draft),
-    { enabled: isDirty },
-  );
 
   const onSubmit = async (values: FormValues) => {
-    saveNow();
     setIsSubmitting(true);
     try {
       if (isEditing && bucket?._id) {
@@ -83,7 +66,6 @@ export function BucketForm({ bucket, onSuccess, onCancel }: BucketFormProps) {
         }).unwrap();
         toast.success(`Bucket "${values.name.trim()}" created`);
       }
-      clearDraft();
       onSuccess?.();
     } catch (err) {
       toast.error(
@@ -107,7 +89,6 @@ export function BucketForm({ bucket, onSuccess, onCancel }: BucketFormProps) {
             type="button"
             variant="outline"
             onClick={() => {
-              clearDraft();
               onCancel();
             }}
           >

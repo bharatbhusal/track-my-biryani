@@ -8,8 +8,8 @@ const initialState: UIState = {
   quickAddOpen: false,
 };
 
-// ponytail: ephemeral UI only. Preferences live in preferencesSlice and form
-// drafts in draftsSlice; neither belongs in this in-memory slice.
+// ponytail: ephemeral UI only. Persisted preferences live in preferencesSlice;
+// they do not belong in this in-memory slice.
 const uiSlice = createSlice({
   name: "ui",
   initialState,

@@ -9,13 +9,11 @@ import { sessionListener } from "./session";
 import uiReducer from "./slices/uiSlice";
 import preferencesReducer from "./slices/preferencesSlice";
 import filtersReducer from "./slices/filtersSlice";
-import draftsReducer from "./slices/draftsSlice";
 
 const rootReducer = combineReducers({
   ui: uiReducer,
   preferences: preferencesReducer,
   filters: filtersReducer,
-  drafts: draftsReducer,
   [api.reducerPath]: api.reducer,
 });
 

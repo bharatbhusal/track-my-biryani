@@ -18,8 +18,6 @@ import {
   useUpdateCategoryMutation,
 } from "@/lib/api/categories";
 import { useAllBuckets } from "@/lib/api/buckets";
-import { useFormDraft } from "@/hooks/use-form-draft";
-import { draftKey } from "@/store/slices/draftsSlice";
 import { personalBucketId } from "@/lib/filters";
 import { toIsoBoundsForPreset } from "@/lib/date-range";
 
@@ -62,14 +60,7 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
     }
   }, [selectedBucketId, buckets]);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { isDirty },
-  } = useForm<FormValues>({
+  const { register, handleSubmit, reset, setValue, watch } = useForm<FormValues>({
     defaultValues: {
       name: "",
       color: randomColor(),
@@ -79,19 +70,7 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
 
   const emojiValue = watch("emoji");
 
-  const formValues = watch();
-  const { clearDraft, saveNow, hasDraft } = useFormDraft<FormValues & { bucketId: string }>(
-    isEditing && id ? (categoryLoaded ? draftKey("category", id) : null) : draftKey("category"),
-    { ...formValues, bucketId: selectedBucketId },
-    ({ bucketId, ...values }) => {
-      reset(values);
-      setSelectedBucketId(bucketId);
-    },
-    { enabled: isDirty },
-  );
-
   useEffect(() => {
-    if (hasDraft) return;
     if (isEditing) {
       const loaded = category && category._id === id ? category : null;
       if (loaded) {
@@ -109,10 +88,9 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
         emoji: "🏷️",
       });
     }
-  }, [category, id, reset, isEditing, hasDraft]);
+  }, [category, id, reset, isEditing]);
 
   const onSubmit = async (values: FormValues) => {
-    saveNow();
     if (!selectedBucketId) {
       toast.error("Bucket is required");
       return;
@@ -129,7 +107,6 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
             bucketId: selectedBucketId,
           },
         }).unwrap();
-        clearDraft();
         toast.success("Category updated");
         if (onSuccess) {
           onSuccess();
@@ -143,7 +120,6 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
           color: values.color,
           bucketId: selectedBucketId,
         }).unwrap();
-        clearDraft();
         toast.success("Category created");
         onSuccess?.();
       }
@@ -161,7 +137,6 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
   };
 
   const handleCancel = () => {
-    clearDraft();
     if (onCancel) onCancel();
     else if (id) router.replace(`/categories/${id}`);
   };
