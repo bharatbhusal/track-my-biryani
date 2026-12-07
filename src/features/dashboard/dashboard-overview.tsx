@@ -6,7 +6,7 @@ import Link from "next/link";
 import { FilterBar, sortForVariant } from "@/components/filters";
 import { ExpenseOverview } from "@/features/expenses/expense-overview";
 import { SpendingBarChart } from "@/components/charts/spending-bar-chart";
-import { ChartSkeleton } from "@/components/charts/chart-skeleton";
+import { ChartSkeleton, SkeletonGroup, TableSkeleton } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ExpenseTable } from "@/features/expenses/components/expense-table";
@@ -90,7 +90,13 @@ export function DashboardOverview() {
         </Card>
       ) : (
         <section aria-busy={chartLoading}>
-          <Suspense fallback={<ChartSkeleton />}>
+          <Suspense
+            fallback={
+              <SkeletonGroup label="Loading chart">
+                <ChartSkeleton />
+              </SkeletonGroup>
+            }
+          >
             <SpendingBarChart
               stackedSeries={chartData?.series ?? []}
               chartLabel={getChartLabel(chartGranularity(filterCriteria.date), "Expense")}
@@ -103,7 +109,7 @@ export function DashboardOverview() {
       )}
 
       <section aria-busy={tableLoading}>
-        <Suspense fallback={<ChartSkeleton />}>
+        <Suspense fallback={<TableSkeleton columns={6} />}>
           <ExpenseTable
             items={items}
             isLoading={tableLoading}

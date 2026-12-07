@@ -3,11 +3,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar, sortForVariant } from "@/components/filters";
 import { CashFlowChart } from "@/components/charts/cash-flow-chart";
-import { ChartSkeleton } from "@/components/charts/chart-skeleton";
+import {
+  ChartSkeleton,
+  DetailCardSkeleton,
+  DetailHeaderSkeleton,
+  SectionCardSkeleton,
+  SkeletonGroup,
+  TableSkeleton,
+} from "@/components/skeletons";
 import { ExpenseTable } from "@/features/expenses/components/expense-table";
 import { BucketCard } from "@/features/buckets/components/bucket-card";
 import { useAppSelector } from "@/store/hooks";
@@ -82,37 +87,14 @@ export function BucketDetailView({ id }: { id: string }) {
 
   if (!currentBucket) {
     return (
-      <div className="space-y-4 overflow-x-hidden">
-        <Skeleton className="h-10 w-52" />
-        <Card>
-          <div className="flex justify-between mb-4">
-            <Skeleton className="h-6 w-48" />
-            <div className="flex gap-2">
-              <Skeleton className="h-9 w-9 rounded" />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {[...Array(4)].map((_, i) => (
-              <div key={i}>
-                <Skeleton className="h-4 w-16 mb-1" />
-                <Skeleton className="h-5 w-24" />
-              </div>
-            ))}
-          </div>
-        </Card>
-        <Card>
-          <Skeleton className="h-4 w-32 mb-3" />
+      <SkeletonGroup label="Loading bucket" className="space-y-4 overflow-x-hidden">
+        <DetailHeaderSkeleton />
+        <DetailCardSkeleton />
+        <SectionCardSkeleton>
           <ChartSkeleton />
-        </Card>
-        <Card>
-          <Skeleton className="h-4 w-32 mb-3" />
-          <div className="space-y-2">
-            {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} className="h-16 w-full" />
-            ))}
-          </div>
-        </Card>
-      </div>
+        </SectionCardSkeleton>
+        <TableSkeleton columns={6} rows={3} />
+      </SkeletonGroup>
     );
   }
 

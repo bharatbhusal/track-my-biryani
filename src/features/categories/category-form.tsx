@@ -9,8 +9,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { FormSkeleton, SkeletonGroup } from "@/components/skeletons";
 import { EmojiPickerField } from "@/components/forms/emoji-picker-field";
 import {
   useCreateCategoryMutation,
@@ -143,17 +143,9 @@ export function CategoryForm({ id, onSuccess, onCancel }: CategoryFormProps) {
 
   if (isEditing && !categoryLoaded) {
     return (
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-12" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-        <Skeleton className="h-10 w-32" />
-      </div>
+      <SkeletonGroup label="Loading category form">
+        <FormSkeleton fields={2} />
+      </SkeletonGroup>
     );
   }
 

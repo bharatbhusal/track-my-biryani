@@ -4,9 +4,15 @@ import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/modals/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartSkeleton,
+  DetailCardSkeleton,
+  DetailHeaderSkeleton,
+  SectionCardSkeleton,
+  SkeletonGroup,
+  TableSkeleton,
+} from "@/components/skeletons";
 import { FilterBar, sortForVariant } from "@/components/filters";
 import { ExpenseTable } from "@/features/expenses/components/expense-table";
 import { AddCategoryDialog } from "@/features/categories/components/add-category-dialog";
@@ -17,7 +23,6 @@ import { resolveDateRange } from "@/lib/date-range";
 import { useLazySearchExpensesQuery } from "@/lib/api/expenses";
 import { filterBounds, scopedExpenseRequest, expenseCriteriaForVariant } from "@/lib/filters";
 import { CashFlowChart } from "@/components/charts/cash-flow-chart";
-import { ChartSkeleton } from "@/components/charts/chart-skeleton";
 import type { ExpenseItem } from "@/constants/types/expense.types";
 import type { ExpenseFilterCriteria } from "@/constants/types/search.types";
 
@@ -156,38 +161,14 @@ export function CategoryDetailView({ id }: { id: string }) {
 
   if (!category) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-52" />
-        <Card>
-          <div className="flex justify-between mb-4">
-            <Skeleton className="h-6 w-48" />
-            <div className="flex gap-2">
-              <Skeleton className="h-9 w-9 rounded" />
-              <Skeleton className="h-9 w-9 rounded" />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            {[...Array(4)].map((_, i) => (
-              <div key={i}>
-                <Skeleton className="h-4 w-16 mb-1" />
-                <Skeleton className="h-5 w-24" />
-              </div>
-            ))}
-          </div>
-        </Card>
-        <Card>
-          <Skeleton className="h-4 w-32 mb-3" />
+      <SkeletonGroup label="Loading category" className="space-y-4">
+        <DetailHeaderSkeleton />
+        <DetailCardSkeleton />
+        <SectionCardSkeleton>
           <ChartSkeleton />
-        </Card>
-        <Card>
-          <Skeleton className="h-4 w-32 mb-3" />
-          <div className="space-y-2">
-            {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} className="h-16 w-full" />
-            ))}
-          </div>
-        </Card>
-      </div>
+        </SectionCardSkeleton>
+        <TableSkeleton columns={6} rows={3} />
+      </SkeletonGroup>
     );
   }
 

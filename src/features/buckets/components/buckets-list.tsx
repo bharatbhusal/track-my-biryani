@@ -1,7 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardRowSkeleton, SkeletonGroup } from "@/components/skeletons";
 import { BucketCard } from "@/features/buckets/components/bucket-card";
 import { sortForVariant } from "@/components/filters/variants";
 import { useSearchBucketsQuery } from "@/lib/api/buckets";
@@ -23,12 +23,11 @@ export function BucketsList() {
 
   if (isLoading && buckets.length === 0) {
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
-      </div>
+      <SkeletonGroup label="Loading buckets" className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <CardRowSkeleton key={i} />
+        ))}
+      </SkeletonGroup>
     );
   }
 

@@ -13,7 +13,7 @@ import {
 
 import { ChartCard } from "@/components/charts/chart-card";
 import { ChartTooltip } from "@/components/charts/chart-tooltip";
-import { ChartSkeleton } from "@/components/charts/chart-skeleton";
+import { ChartSkeleton, SkeletonGroup } from "@/components/skeletons";
 import {
   CHART_CURSOR,
   CHART_GRID,
@@ -53,7 +53,9 @@ export function CashFlowChart({
   return (
     <ChartCard title={title}>
       {isLoading ? (
-        <ChartSkeleton />
+        <SkeletonGroup label="Loading chart">
+          <ChartSkeleton />
+        </SkeletonGroup>
       ) : paddedSeries.length < 1 ? (
         <div className="flex h-64 items-center justify-center text-sm text-[var(--color-muted)] sm:h-[280px]">
           No trend data yet

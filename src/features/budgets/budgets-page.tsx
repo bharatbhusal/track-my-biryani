@@ -4,9 +4,9 @@ import { useState } from "react";
 import { FiPlus } from "react-icons/fi";
 
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
+import { CardRowSkeleton, PageHeaderSkeleton, SkeletonGroup } from "@/components/skeletons";
 import { useListBudgetsQuery } from "@/lib/api/budgets";
 import { BudgetCard } from "@/features/budgets/components/budget-card";
 import { AddBudgetDialog } from "@/features/budgets/budget-form";
@@ -17,11 +17,11 @@ export function BudgetsPage() {
 
   if (loading && groups.length === 0) {
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-32" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-24 w-full" />
-      </div>
+      <SkeletonGroup label="Loading budgets" className="space-y-2">
+        <PageHeaderSkeleton />
+        <CardRowSkeleton />
+        <CardRowSkeleton />
+      </SkeletonGroup>
     );
   }
 
