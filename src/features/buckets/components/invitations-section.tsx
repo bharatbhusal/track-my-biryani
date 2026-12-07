@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/modals/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListRowSkeleton, SkeletonGroup } from "@/components/skeletons";
 import {
   useAcceptInviteMutation,
   useDeclineInviteMutation,
@@ -62,10 +62,9 @@ export function InvitationsSection() {
         <p className="text-xs text-[var(--color-muted)]">Buckets you have been invited to.</p>
       </div>
       {loading && invitations.length === 0 ? (
-        <div className="space-y-2">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-14 w-full" />
-        </div>
+        <SkeletonGroup label="Loading invitations" className="space-y-2">
+          <ListRowSkeleton rows={2} />
+        </SkeletonGroup>
       ) : (
         invitations.map((invitation) => (
           <Card

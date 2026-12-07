@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Modal } from "@/components/modals/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListRowSkeleton, SkeletonGroup } from "@/components/skeletons";
 import { useGetBucketStatsQuery, useRevokeInviteMutation } from "@/lib/api/buckets";
 import { bucketErrorMessage } from "../bucket-form";
 import type { BucketMemberWithName, BucketSummary } from "@/constants/types/bucket.types";
@@ -85,11 +85,9 @@ function MembersBody({
 }) {
   if (loading) {
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-      </div>
+      <SkeletonGroup label="Loading members" className="space-y-2">
+        <ListRowSkeleton rows={3} bordered={false} />
+      </SkeletonGroup>
     );
   }
 

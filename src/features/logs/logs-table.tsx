@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListRowSkeleton, TableRowsSkeleton } from "@/components/skeletons";
 import { formatDateTime } from "@/lib/datetime";
 import { useAppSelector } from "@/store/hooks";
 import { LogCard } from "@/features/logs/components/log-card";
@@ -88,22 +88,13 @@ export function LogsTable({
     <>
       {/* Mobile: card layout */}
       <div className="space-y-2 md:hidden" aria-live="polite" aria-busy={!!isLoading}>
-        {isLoading
-          ? [...Array(5)].map((_, i) => (
-              <div
-                key={i}
-                className="flex gap-2 rounded-2xl border border-[var(--color-border)] p-3"
-              >
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
-                </div>
-                <Skeleton className="h-5 w-16 self-center" />
-              </div>
-            ))
-          : items.length === 0
-            ? renderEmpty()
-            : items.map((log) => <LogCard key={log._id} log={log} />)}
+        {isLoading && items.length === 0 ? (
+          <ListRowSkeleton rows={5} />
+        ) : items.length === 0 ? (
+          renderEmpty()
+        ) : (
+          items.map((log) => <LogCard key={log._id} log={log} />)
+        )}
       </div>
 
       {/* Desktop: table */}
@@ -119,26 +110,8 @@ export function LogsTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? (
-              [...Array(5)].map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell>
-                    <Skeleton className="h-4 w-24" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-16" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-24" />
-                  </TableCell>
-                </TableRow>
-              ))
+            {isLoading && items.length === 0 ? (
+              <TableRowsSkeleton columns={5} rows={5} />
             ) : items.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5}>{renderEmpty()}</TableCell>

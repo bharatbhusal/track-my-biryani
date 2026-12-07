@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/modals/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+import { AvatarSkeleton } from "@/components/skeletons";
 import { useGetMeQuery, useLogoutMutation } from "@/lib/api/auth";
 
 export function MorePage() {
@@ -50,7 +50,7 @@ export function MorePage() {
             <span className="inline-flex h-9 w-9" aria-hidden="true" />
           )}
           {authLoading ? (
-            <Skeleton className="h-6 w-6 rounded-full" />
+            <AvatarSkeleton />
           ) : authUser ? (
             <Button variant="ghost" size="sm" onClick={() => setLogoutOpen(true)}>
               <FiLogOut className="mr-1.5" aria-hidden="true" />

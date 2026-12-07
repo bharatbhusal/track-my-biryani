@@ -5,10 +5,9 @@ import { FiPlus } from "react-icons/fi";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/modals/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CardRowSkeleton, SkeletonGroup, StatRowSkeleton } from "@/components/skeletons";
 import { FilterBar } from "@/components/filters";
 import { useAppSelector } from "@/store/hooks";
 import { useDeleteCategoryMutation, useListCategoriesWithStatsQuery } from "@/lib/api/categories";
@@ -65,23 +64,26 @@ export function CategoryManager() {
       </div>
       <FilterBar variant="categories" />
       <div className="flex flex-wrap gap-2">
-        {!categoriesWithStats
-          ? Array.from({ length: summaryCells.length }).map((_, i) => (
-              <Card key={i} className="min-w-[100px] flex-1">
-                <Skeleton className="h-3 w-15 mb-2"></Skeleton>
-                <Skeleton className="h-4 w-20"></Skeleton>
-              </Card>
-            ))
-          : summaryCells.map(([label, value]) => (
-              <StatCard key={label} title={label} value={value} />
-            ))}
+        {!categoriesWithStats ? (
+          <SkeletonGroup label="Loading category summary">
+            <StatRowSkeleton count={summaryCells.length} />
+          </SkeletonGroup>
+        ) : (
+          summaryCells.map(([label, value]) => <StatCard key={label} title={label} value={value} />)
+        )}
       </div>
 
-      {categoriesWithStats?.items?.length === 0 ? (
+      {!categoriesWithStats ? (
+        <SkeletonGroup label="Loading categories" className="grid grid-cols-1 gap-2 md:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <CardRowSkeleton key={i} />
+          ))}
+        </SkeletonGroup>
+      ) : categoriesWithStats.items?.length === 0 ? (
         <EmptyState title="No categories found" description="Create one to start tracking." />
       ) : (
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-          {categoriesWithStats?.items?.map((category) => (
+          {categoriesWithStats.items?.map((category) => (
             <CategoryCard
               key={category._id}
               category={category}

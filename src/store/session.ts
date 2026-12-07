@@ -3,7 +3,6 @@ import { PURGE } from "redux-persist";
 
 import { api } from "@/lib/api";
 import { authApi } from "@/lib/api/auth";
-import { clearAllDrafts } from "@/store/slices/draftsSlice";
 import { clearAllVariants } from "@/store/slices/filtersSlice";
 import { resetPreferences } from "@/store/slices/preferencesSlice";
 
@@ -14,7 +13,6 @@ export const sessionListener = createListenerMiddleware();
 function endSession(dispatch: (action: UnknownAction) => unknown) {
   dispatch(api.util.resetApiState());
   dispatch(clearAllVariants());
-  dispatch(clearAllDrafts());
   dispatch(resetPreferences());
   // redux-persist's PURGE handler calls action.result(...), so a bare action throws.
   dispatch({ type: PURGE, result: () => undefined });

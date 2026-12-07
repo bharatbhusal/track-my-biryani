@@ -1,7 +1,6 @@
 import type { PersistConfig } from "redux-persist";
 import autoMergeLevel2 from "redux-persist/lib/stateReconciler/autoMergeLevel2";
 
-import { draftKey, type DraftsState } from "@/store/slices/draftsSlice";
 import { initialFiltersState, type FiltersByVariant } from "@/store/slices/filtersSlice";
 import { initialPreferencesState, type PreferencesState } from "@/store/slices/preferencesSlice";
 import storage from "@/store/storage";
@@ -9,7 +8,6 @@ import storage from "@/store/storage";
 export type PersistedStateV3 = {
   preferences: PreferencesState;
   filters: FiltersByVariant;
-  drafts: DraftsState;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -54,23 +52,9 @@ function normalizePreferences(ui: unknown): PreferencesState {
   };
 }
 
-function normalizeDrafts(state: Record<string, unknown>, ui: unknown): DraftsState {
-  const drafts: DraftsState = isRecord(state.drafts)
-    ? (structuredClone(state.drafts) as DraftsState)
-    : {};
-
-  // ponytail: a half-typed expense from v2 lived in ui.draftExpense; move it
-  // into the drafts map instead of dropping the user's input.
-  if (isRecord(ui) && isRecord(ui.draftExpense)) {
-    drafts[draftKey("expense")] = { values: ui.draftExpense, updatedAt: Date.now() };
-  }
-
-  return drafts;
-}
-
 export function migratePersistedState(state: unknown, version: number): PersistedStateV3 {
   if (!isRecord(state)) {
-    return { preferences: initialPreferencesState, filters: initialFiltersState, drafts: {} };
+    return { preferences: initialPreferencesState, filters: initialFiltersState };
   }
 
   if (version >= 3) return state as unknown as PersistedStateV3;
@@ -78,7 +62,6 @@ export function migratePersistedState(state: unknown, version: number): Persiste
   return {
     preferences: normalizePreferences(state.ui),
     filters: normalizeFilters(state.filters),
-    drafts: normalizeDrafts(state, state.ui),
   };
 }
 
@@ -86,7 +69,7 @@ export function createPersistConfig<T>(): PersistConfig<T> {
   return {
     key: "root",
     storage,
-    whitelist: ["preferences", "filters", "drafts"],
+    whitelist: ["preferences", "filters"],
     stateReconciler: autoMergeLevel2 as PersistConfig<T>["stateReconciler"],
     version: 3,
     migrate: ((state: unknown, version: number) => {

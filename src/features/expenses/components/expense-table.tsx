@@ -11,7 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ListRowSkeleton, TableRowsSkeleton } from "@/components/skeletons";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { useAppSelector } from "@/store/hooks";
 import { ExpenseCard } from "@/features/expenses/components/expense-card";
@@ -118,29 +118,9 @@ export function ExpenseTable({
   return (
     <>
       {/* Mobile: card layout grouped by day */}
-      <div className="space-y-2 md:hidden">
-        {isLoading ? (
-          <>
-            {isSection && (
-              <div className="flex justify-between">
-                <Skeleton className="h-5 w-16 self-center" />
-                <Skeleton className="h-5 w-16 self-center" />
-              </div>
-            )}
-            {[...Array(3)].map((_, i) => (
-              <div
-                key={i}
-                className="flex gap-2 rounded-md border border-[var(--color-border)] p-3"
-              >
-                <Skeleton className="h-10 w-10 rounded-lg shrink-0" />
-                <div className="flex-1 space-y-1.5">
-                  <Skeleton className="h-4 w-3/4" />
-                  <Skeleton className="h-3 w-1/2" />
-                </div>
-                <Skeleton className="h-5 w-16 self-center" />
-              </div>
-            ))}
-          </>
+      <div className="space-y-2 md:hidden" aria-busy={!!isLoading}>
+        {isLoading && items.length === 0 ? (
+          <ListRowSkeleton rows={3} leading />
         ) : items.length === 0 ? (
           <p className="py-8 text-center text-sm text-[var(--color-muted)]">{emptyMessage}</p>
         ) : (
@@ -177,7 +157,7 @@ export function ExpenseTable({
       </div>
 
       {/* Desktop: table */}
-      <div className="hidden overflow-x-auto md:block">
+      <div className="hidden overflow-x-auto md:block" aria-busy={!!isLoading}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -190,29 +170,19 @@ export function ExpenseTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading ? (
-              [...Array(5)].map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell>
-                    <Skeleton className="h-4 w-32" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-24" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-16" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-8 w-8 rounded-md" />
-                  </TableCell>
-                </TableRow>
-              ))
+            {isLoading && items.length === 0 ? (
+              <TableRowsSkeleton
+                columns={6}
+                rows={5}
+                widths={[
+                  "h-4 w-32",
+                  "h-4 w-24",
+                  "h-4 w-16",
+                  "h-4 w-20",
+                  "h-4 w-24",
+                  "h-8 w-8 rounded-md",
+                ]}
+              />
             ) : items.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="py-8 text-center text-[var(--color-muted)]">

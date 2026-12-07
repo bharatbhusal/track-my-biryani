@@ -1,8 +1,7 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/stat-card";
+import { StatRowSkeleton } from "@/components/skeletons";
 import { formatCurrency } from "@/lib/format";
 import { useAppSelector } from "@/store/hooks";
 import type { DashboardCard } from "@/constants/types/analytics.types";
@@ -27,14 +26,7 @@ export function ExpenseOverview({ data, isLoading }: ExpenseOverviewProps) {
   return (
     <div>
       {isLoading || !data ? (
-        <div className="flex flex-wrap gap-2">
-          {[...Array(7)].map((_, i) => (
-            <Card key={i} className="min-w-[100px] flex-1">
-              <Skeleton className="h-3 w-15 mb-2"></Skeleton>
-              <Skeleton className="h-4 w-20"></Skeleton>
-            </Card>
-          ))}
-        </div>
+        <StatRowSkeleton count={7} />
       ) : (
         <div className="flex flex-wrap gap-2">
           {data.map((card: DashboardCard) => (

@@ -19,8 +19,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { DropdownList } from "@/components/ui/dropdown-list";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { ExpenseFormSkeleton } from "@/components/skeletons";
 import { getLocalDateTimeInputValue, toUtcIsoString } from "@/lib/datetime";
 import { useAppSelector } from "@/store/hooks";
 import { useAllBuckets } from "@/lib/api/buckets";
@@ -31,9 +31,6 @@ import {
 } from "@/lib/api/expenses";
 import { AddCategoryDialog } from "@/features/categories/components/add-category-dialog";
 import { AddBucketDialog } from "@/features/buckets/components/add-bucket-dialog";
-import { useFormDraft } from "@/hooks/use-form-draft";
-import { draftKey } from "@/store/slices/draftsSlice";
-import { toExpenseDraft, type ExpenseDraft } from "@/features/expenses/expense-draft";
 import { useLazySearchCategoriesQuery } from "@/lib/api/categories";
 import { personalBucketId, scopedCategoryRequest } from "@/lib/filters";
 import type { CategoryItem, CreateExpensePayload } from "@/constants/types/expense.types";
@@ -118,12 +115,8 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
     reset,
     control,
     setValue,
-    formState: { errors, isDirty },
+    formState: { errors },
   } = form;
-
-  const allValues = useWatch({
-    control,
-  }) as FormValues | undefined;
 
   const watchedBucketId = useWatch({
     control,
@@ -151,19 +144,8 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
     loadCategories(watchedBucketId);
   }, [watchedBucketId, defaultBucketId, setValue, loadCategories]);
 
-  const { clearDraft, saveNow, hasDraft } = useFormDraft<ExpenseDraft>(
-    isEditing && id
-      ? currentExpense?._id === id
-        ? draftKey("expense", id)
-        : null
-      : draftKey("expense"),
-    toExpenseDraft((allValues ?? {}) as Partial<ExpenseDraft>),
-    (values) => reset({ ...defaultValues(), ...values }),
-    { enabled: isDirty },
-  );
-
   useEffect(() => {
-    if (!isEditing || hasDraft) return;
+    if (!isEditing) return;
     if (!currentExpense) return;
 
     reset({
@@ -174,10 +156,9 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
       notes: currentExpense.notes,
       bucketId: currentExpense.bucketId ?? "",
     });
-  }, [currentExpense, reset, isEditing, hasDraft]);
+  }, [currentExpense, reset, isEditing]);
 
   const onSubmit = async (values: FormValues) => {
-    saveNow();
     setIsSubmitting(true);
     try {
       const payload: CreateExpensePayload = {
@@ -194,12 +175,10 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
 
       if (isEditing && id) {
         await updateExpense({ id, payload }).unwrap();
-        clearDraft();
         toast.success("Expense updated");
         router.replace(`/expenses/${id}`);
       } else {
         const created = await createExpense(payload).unwrap();
-        clearDraft();
         toast.success("Expense created");
         router.replace(`/expenses/${created._id}`);
       }
@@ -217,28 +196,7 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
   };
 
   if (isEditing && expensesLoading && !currentExpense) {
-    return (
-      <div className="h-full flex flex-col justify-between">
-        <div className="flex flex-col items-center gap-6 px-4 pt-8">
-          <Skeleton className="h-14 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-30 w-full" />
-        </div>
-        <div className="space-y-3 px-4">
-          <div className="space-y-3 pb-4">
-            <div className="grid grid-cols-2 gap-3">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10" />
-            </div>
-            <Skeleton className="h-10 w-full" />
-            <div className="flex gap-2">
-              <Skeleton className="h-12 flex-1" />
-              <Skeleton className="h-12 flex-1" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <ExpenseFormSkeleton />;
   }
 
   const backLink = isEditing && id ? `/expenses/${id}` : "/dashboard";
@@ -442,7 +400,6 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
                 variant="outline"
                 className="flex-1"
                 onClick={() => {
-                  clearDraft();
                   router.push(backLink);
                 }}
               >

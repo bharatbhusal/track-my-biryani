@@ -13,7 +13,6 @@ const legacyV2 = {
     currency: "USD",
     timezone: "UTC",
     quickAddOpen: true,
-    draftExpense: { title: "kept" },
   },
   expenses: { items: [{ _id: "e1" }], loading: true },
   categories: { itemsWithStats: { items: [] } },
@@ -23,12 +22,11 @@ const legacyV2 = {
   _persist: { version: 2 },
 };
 
-it("keeps preferences, filters and the in-flight draft only", () => {
+it("keeps preferences and filters only", () => {
   const out = migratePersistedState(legacyV2, 2);
 
   expect(out.preferences).toMatchObject({ locale: "en-US", currency: "USD", timezone: "UTC" });
   expect(out.filters).toEqual(initialFiltersState);
-  expect(out.drafts["expense:new"].values).toEqual({ title: "kept" });
   expect(out).not.toHaveProperty("auth");
   expect(out).not.toHaveProperty("expenses");
   expect(out).not.toHaveProperty("ui");
@@ -47,7 +45,6 @@ it("migrates v2 state through redux-persist's rehydrate path", async () => {
   const baseState = {
     preferences: initialPreferencesState,
     filters: initialFiltersState,
-    drafts: {},
   };
   const baseReducer = (state = baseState) => state;
   const config = {
@@ -71,7 +68,6 @@ it("migrates v2 state through redux-persist's rehydrate path", async () => {
 
   expect(rehydrated).toMatchObject({
     preferences: { locale: "en-US", currency: "USD", timezone: "UTC" },
-    drafts: { "expense:new": { values: { title: "kept" } } },
   });
   expect(rehydrated).not.toHaveProperty("auth");
   expect(rehydrated).not.toHaveProperty("expenses");

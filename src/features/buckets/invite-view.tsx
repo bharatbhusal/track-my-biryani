@@ -7,8 +7,13 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmojiBadge } from "@/components/ui/emoji-badge";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  CardRowSkeleton,
+  FormSkeleton,
+  SectionCardSkeleton,
+  SkeletonGroup,
+} from "@/components/skeletons";
 import { useGetBucketPreviewQuery, useRequestToJoinMutation } from "@/lib/api/buckets";
 
 export function InviteView({ id }: { id: string }) {
@@ -45,11 +50,11 @@ export function InviteView({ id }: { id: string }) {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-lg space-y-4 p-4">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-40 w-full" />
-        <Skeleton className="h-10 w-full" />
-      </div>
+      <SkeletonGroup label="Loading invite" className="mx-auto max-w-lg space-y-4 p-4">
+        <CardRowSkeleton />
+        <SectionCardSkeleton rows={4} />
+        <FormSkeleton fields={0} actionWidth="w-full" />
+      </SkeletonGroup>
     );
   }
 
