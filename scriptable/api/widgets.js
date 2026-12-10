@@ -134,7 +134,7 @@ async function monthOverview({ bucketId: paramId } = {}) {
   // instead of auth/me + buckets + expenses — widgets get killed on the Home
   // Screen if they don't reach Script.setWidget before the execution budget.
   if (!param) {
-    const { items, total } = await endpoints.expenses({ page: 1, pageSize: 50 });
+    const { items, total } = await endpoints.expenses({ page: 1, pageSize: 200 });
     const totalSpend = items.reduce((sum, e) => sum + (e.amount || 0), 0);
     // ponytail: truthy sentinels — bucket.icon is used in accessory renders and
     // falls back, bucketId only guards the top-level "Set a bucket ID" checks

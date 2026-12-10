@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // api/auth.js
 // Auth endpoints: me() returns {id, name, username, bucketId} for current
-// user (used to resolve default bucketId), logout() clears server + local.
+// user (used to resolve default bucketId). logout() clears the local key:
+// the server logout endpoint is cookie-session only and rejects API keys.
 // ─────────────────────────────────────────────────────────────────────────────
 const { request } = importModule("api/client");
 const keychain = importModule("lib/keychain");
@@ -13,6 +14,5 @@ async function me() {
 }
 
 async function logout() {
-  await request("/auth/logout", { method: "POST" });
   keychain.clearAuth();
 }

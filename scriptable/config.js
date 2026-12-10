@@ -10,12 +10,10 @@ module.exports = {
   BASE_URL: "https://trackmybiryani.bharatbhusal.com/api",
   WEBSITE_URL: "https://trackmybiryani.bharatbhusal.com",
   KEYS: {
-    USERNAME: "tmb_username",
-    PASSWORD: "tmb_password",
-    AUTH_COOKIE: "tmb_auth",
+    API_KEY: "tmb_api_key",
   },
   BUCKET_HEADER: "x-bucket-id",
-  RESET_CREDENTIALS: false, // set true to force re-prompt
+  RESET_API_KEY: false, // set true to force re-entering the API key
   DEBUG: true, // set false to silence logs
   REFRESH_MINUTES: 10, // widget refreshAfterDate
   REQUEST_TIMEOUT: 15, // seconds

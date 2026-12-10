@@ -161,6 +161,7 @@ const ERROR_CODES = {
   NO_PASSWORD_TO_UNLINK: "NO_PASSWORD_TO_UNLINK",
   GOOGLE_LINKED: "GOOGLE_LINKED",
   INVALID_INPUT: "INVALID_INPUT",
+  API_KEY_LIMIT_REACHED: "API_KEY_LIMIT_REACHED",
 } as const;
 
 // ─────────────────────────────────────────────
@@ -182,11 +183,22 @@ const GOOGLE_ERRORS = {
 } as const;
 
 // ─────────────────────────────────────────────
+// API keys
+// ─────────────────────────────────────────────
+
+const API_KEY_ERRORS = {
+  LIMIT_REACHED:
+    "You can have at most 5 active API keys. Revoke an existing key to create another.",
+  NOT_FOUND: "API key not found",
+} as const;
+
+// ─────────────────────────────────────────────
 // Export
 // ─────────────────────────────────────────────
 
 export {
   AUTH_ERRORS,
+  API_KEY_ERRORS,
   GOOGLE_ERRORS,
   VALIDATION_ERRORS,
   USER_ERRORS,

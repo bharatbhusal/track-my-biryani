@@ -16,4 +16,5 @@ export const PROTECTED_ROUTES = [
   "/buckets",
   "/budgets",
   "/more",
+  "/api-keys",
 ];

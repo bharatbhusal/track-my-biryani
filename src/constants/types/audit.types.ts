@@ -25,6 +25,7 @@ const AUDIT_ENTITIES = {
   BUCKET: "bucket",
   MEMBER: "bucket-member",
   BUDGET: "budget",
+  API_KEY: "api-key",
 } as const;
 
 type AuditLogType = {

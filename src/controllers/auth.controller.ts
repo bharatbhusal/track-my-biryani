@@ -1,6 +1,11 @@
 import { NextRequest } from "next/server";
 
-import { clearAuthCookie, getAuthPayload, setAuthCookie } from "@/lib/auth";
+import {
+  assertCookieSession,
+  clearAuthCookie,
+  getAuthPayload,
+  setAuthCookie,
+} from "@/lib/auth";
 import authService from "@/services/auth.service";
 
 async function login(request: NextRequest) {
@@ -16,6 +21,7 @@ async function login(request: NextRequest) {
 
 async function logout() {
   const authUser = await getAuthPayload();
+  assertCookieSession(authUser);
 
   // Cookies stay in the controller: transport concern, service owns validation + audit.
   await clearAuthCookie();
@@ -25,6 +31,8 @@ async function logout() {
 
 async function updateCredentials(request: NextRequest) {
   const auth = await getAuthPayload();
+  // A leaked API key must not be able to change the account's identity.
+  assertCookieSession(auth);
   const body = await request.json();
 
   return authService.updateCredentials(auth.id, body);

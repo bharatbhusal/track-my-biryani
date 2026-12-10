@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 
 import { AppError } from "@/lib/errors";
 import { ERROR_CODES, GOOGLE_ERRORS } from "@/constants/error-messages";
-import { getAuthPayload } from "@/lib/auth";
+import { assertCookieSession, getAuthPayload } from "@/lib/auth";
 import oauthFlowRepository from "@/repositories/oauth-flow.repository";
 import googleIdentityService from "@/services/google-identity.service";
 import userService from "@/services/user.service";
@@ -17,6 +17,7 @@ function parseRedirectPath(body: { mode?: unknown; redirectPath?: unknown }): st
 async function beginSignIn(body: { mode?: unknown }): Promise<{ url: string }> {
   if ((body?.mode as string) === "link") {
     const auth = await getAuthPayload();
+    assertCookieSession(auth);
     const url = await googleIdentityService.beginLink({
       userId: auth.id,
       redirectPath: parseRedirectPath(body),
@@ -69,6 +70,7 @@ async function completeCallback(request: NextRequest): Promise<{
 
 async function unlinkGoogle(): Promise<{ linked: boolean }> {
   const auth = await getAuthPayload();
+  assertCookieSession(auth);
   return googleIdentityService.unlinkGoogle(auth.id);
 }
 

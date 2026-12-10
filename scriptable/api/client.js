@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // api/client.js
-// Low-level HTTP: wraps Scriptable Request, handles auth cookie, 401 retry,
+// Low-level HTTP: wraps Scriptable Request, sends the API key, handles 401,
 // JSON body, and ApiError throwing. All higher layers (endpoints/widgets)
 // go through `request(path, {method, body})` and get `payload.data` back.
 // ─────────────────────────────────────────────────────────────────────────────
-const config = importModule("config");
+const cfg = importModule("config");
 const keychain = importModule("lib/keychain");
 
 class ApiError extends Error {
@@ -16,22 +16,27 @@ class ApiError extends Error {
   }
 }
 
-async function request(path, { method = "GET", body, retried } = {}) {
-  const req = new Request(config.BASE_URL + path);
+async function request(path, { method = "GET", body } = {}) {
+  const req = new Request(cfg.BASE_URL + path);
   req.method = method;
-  req.timeoutInterval = config.REQUEST_TIMEOUT;
+  req.timeoutInterval = cfg.REQUEST_TIMEOUT;
   req.allowInsecureRequest = true;
-  const token = keychain.getAuthCookie();
-  if (token) req.headers = { Cookie: `${config.KEYS.AUTH_COOKIE}=${token}` };
+  const key = keychain.getApiKey();
+  if (key) req.headers = { Authorization: `Bearer ${key}` };
   if (body !== undefined && body !== null) {
     req.headers = { ...(req.headers || {}), "Content-Type": "application/json" };
     req.body = JSON.stringify(body);
   }
   const payload = await req.loadJSON();
   const statusCode = req.response.statusCode;
-  if (statusCode === 401 && !retried) {
-    await login();
-    return request(path, { method, body, retried: true });
+  if (statusCode === 401) {
+    // Key was revoked, expired, or is invalid. Never auto-retry.
+    keychain.clearAuth();
+    throw new ApiError(
+      "API key invalid or revoked. Create a new key in the app and run TMBSetup.",
+      "AUTH_REQUIRED",
+      401,
+    );
   }
   if (statusCode >= 400) {
     throw new ApiError(
@@ -43,27 +48,12 @@ async function request(path, { method = "GET", body, retried } = {}) {
   return payload.data;
 }
 
-async function login() {
-  const creds = await keychain.ensureCredentials();
-  const req = new Request(config.BASE_URL + "/auth/login");
-  req.method = "POST";
-  req.timeoutInterval = config.REQUEST_TIMEOUT;
-  req.allowInsecureRequest = true;
-  req.headers = { "Content-Type": "application/json" };
-  req.body = JSON.stringify({ username: creds.username, password: creds.password });
-  const payload = await req.loadJSON();
-  const statusCode = req.response.statusCode;
-  if (statusCode >= 400) {
-    throw new ApiError("Login failed — check credentials", "LOGIN_FAILED", statusCode);
-  }
-  const cookie = (req.response.cookies || []).find((c) => c.name === config.KEYS.AUTH_COOKIE);
-  if (cookie) keychain.setAuthCookie(cookie.value);
-  return payload.data;
-}
-
 async function ensureSession() {
-  const token = keychain.getAuthCookie();
-  if (!token) await login();
+  if (keychain.getApiKey()) return;
+  if (config.runsInWidget) {
+    throw new ApiError("No API key. Run TMBSetup in the Scriptable app.", "AUTH_REQUIRED");
+  }
+  await keychain.ensureApiKey();
 }
 
-module.exports = { request, login, ensureSession, ApiError };
+module.exports = { request, ensureSession, ApiError };

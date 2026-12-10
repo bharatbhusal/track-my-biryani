@@ -1,56 +1,50 @@
 const config = importModule("config");
 
 module.exports = {
-  ensureCredentials,
-  getCredentials,
-  getAuthCookie,
-  setAuthCookie,
+  getApiKey,
+  ensureApiKey,
   clearAuth,
-  resetCredentialsIfNeeded,
+  resetKeyIfNeeded,
 };
 
-function getCredentials() {
+function getApiKey() {
   try {
-    const username = Keychain.get(config.KEYS.USERNAME);
-    const password = Keychain.get(config.KEYS.PASSWORD);
-    return username ? { username, password } : null;
+    return Keychain.get(config.KEYS.API_KEY) || null;
   } catch (e) {
     return null;
   }
 }
 
-async function ensureCredentials() {
-  const existing = getCredentials();
+// Prompts for an API key in the Scriptable app. Widgets must never call this:
+// an Alert cannot be presented from a widget run.
+async function ensureApiKey() {
+  const existing = getApiKey();
   if (existing) return existing;
+
   const alert = new Alert();
   alert.title = "Track My Biryani";
-  alert.addTextField("Username");
-  alert.addSecureTextField("Password");
+  alert.message = "Create an API key in the app (More → API keys) and paste it here.";
+  alert.addTextField("API key");
   alert.addAction("Save");
-  await alert.present();
-  const username = alert.textFieldValue(0);
-  const password = alert.textFieldValue(1);
-  Keychain.set(config.KEYS.USERNAME, username);
-  Keychain.set(config.KEYS.PASSWORD, password);
-  return { username, password };
-}
+  alert.addCancelAction("Cancel");
+  const choice = await alert.present();
+  if (choice === -1) throw new Error("API key required. Run TMBSetup.");
 
-function getAuthCookie() {
-  try {
-    return Keychain.get(config.KEYS.AUTH_COOKIE) || null;
-  } catch (e) {
-    return null;
-  }
-}
+  const key = String(alert.textFieldValue(0) || "").trim();
+  if (!key) throw new Error("API key required. Run TMBSetup.");
 
-function setAuthCookie(token) {
-  Keychain.set(config.KEYS.AUTH_COOKIE, token);
+  Keychain.set(config.KEYS.API_KEY, key);
+  return key;
 }
 
 function clearAuth() {
-  removeKey(config.KEYS.USERNAME);
-  removeKey(config.KEYS.PASSWORD);
-  removeKey(config.KEYS.AUTH_COOKIE);
+  removeKey(config.KEYS.API_KEY);
+}
+
+function resetKeyIfNeeded() {
+  if (config.RESET_API_KEY) {
+    removeKey(config.KEYS.API_KEY);
+  }
 }
 
 function removeKey(key) {
@@ -58,12 +52,5 @@ function removeKey(key) {
     Keychain.remove(key);
   } catch (e) {
     // key not present — nothing to remove
-  }
-}
-
-function resetCredentialsIfNeeded() {
-  if (config.RESET_CREDENTIALS) {
-    removeKey(config.KEYS.USERNAME);
-    removeKey(config.KEYS.PASSWORD);
   }
 }

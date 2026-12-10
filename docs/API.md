@@ -2,6 +2,15 @@
 
 All APIs return `{ success, data }` or `{ success, error }`.
 
+## Authentication
+
+Protected APIs accept either credential:
+
+- **Browser session:** the `tmb_auth` httpOnly cookie (set by Google or username/password login).
+- **API key:** `Authorization: Bearer tmb_<prefix>_<secret>`.
+
+Both resolve to the same user, so API keys have exactly the owning user's permissions. API keys are created and revoked from the web app and are rejected on identity-management endpoints (credentials, Google link/unlink, logout, API key management).
+
 ```mermaid
 sequenceDiagram
   actor U as User
@@ -42,6 +51,26 @@ sequenceDiagram
 
 - Auth: Yes
 - Response: `{ id, name, username }`
+
+### `GET /api/auth/api-keys`
+
+- Auth: Yes (cookie session only)
+- Response: `[{ id, name, prefix, createdAt, lastUsedAt?, expiresAt?, revokedAt? }]`
+- Notes: the full key is never returned; `prefix` identifies it.
+
+### `POST /api/auth/api-keys`
+
+- Auth: Yes (cookie session only)
+- Body: `{ name }`
+- Response: `{ key, apiKey }` — `key` is shown only once
+- Limit: at most 5 active keys per user (409 `API_KEY_LIMIT_REACHED`)
+
+### `POST /api/auth/api-keys/:id/revoke`
+
+- Auth: Yes (cookie session only)
+- Body: none
+- Response: the revoked key summary
+- Notes: revocation is immediate and cannot be undone. Keys are never deleted.
 
 ## Expense APIs
 
