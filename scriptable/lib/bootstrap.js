@@ -13,7 +13,7 @@ const layout = importModule("lib/layout");
 const date = importModule("lib/date");
 const errorComp = importModule("components/error"); // moved from lib/error.js — lib should not contain UI
 
-module.exports = { run, renderError };
+module.exports = { run };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // run(build): core widget entry point

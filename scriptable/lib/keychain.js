@@ -3,6 +3,12 @@ const config = importModule("config");
 module.exports = {
   getApiKey,
   ensureApiKey,
+  getLlmKey,
+  setLlmKey,
+  clearLlmKey,
+  getBucketId,
+  setBucketId,
+  clearBucketId,
   clearAuth,
   resetKeyIfNeeded,
 };
@@ -35,6 +41,48 @@ async function ensureApiKey() {
 
   Keychain.set(config.KEYS.API_KEY, key);
   return key;
+}
+
+// OpenRouter key for the optional AI extraction. Kept separate from the
+// Track My Biryani key so a 401 never wipes the LLM credential.
+function getLlmKey() {
+  try {
+    // Strip whitespace: a pasted key with a line break makes the
+    // Authorization header malformed (OpenRouter reports "missing
+    // authentication header").
+    const value = String(Keychain.get(config.LLM.KEYCHAIN_KEY) || "").replace(/\s+/g, "");
+    return value || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setLlmKey(key) {
+  const value = String(key || "").replace(/\s+/g, "");
+  if (value) Keychain.set(config.LLM.KEYCHAIN_KEY, value);
+}
+
+function clearLlmKey() {
+  removeKey(config.LLM.KEYCHAIN_KEY);
+}
+
+// Default bucket for share-sheet runs. The share sheet cannot carry query
+// parameters, so the bucket is persisted here during TMBSetup.
+function getBucketId() {
+  try {
+    return Keychain.get(config.KEYS.BUCKET_ID) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function setBucketId(bucketId) {
+  const value = String(bucketId || "").trim();
+  if (value) Keychain.set(config.KEYS.BUCKET_ID, value);
+}
+
+function clearBucketId() {
+  removeKey(config.KEYS.BUCKET_ID);
 }
 
 function clearAuth() {

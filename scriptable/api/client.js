@@ -8,11 +8,12 @@ const cfg = importModule("config");
 const keychain = importModule("lib/keychain");
 
 class ApiError extends Error {
-  constructor(message, code, status) {
+  constructor(message, code, status, additional) {
     super(message);
     this.name = "ApiError";
     this.code = code;
     this.status = status;
+    if (additional) this.additional = additional;
   }
 }
 
@@ -43,6 +44,7 @@ async function request(path, { method = "GET", body } = {}) {
       payload?.error?.message ?? "Request failed",
       payload?.error?.code,
       statusCode,
+      payload ? JSON.stringify(payload) : "",
     );
   }
   return payload.data;
@@ -56,4 +58,4 @@ async function ensureSession() {
   await keychain.ensureApiKey();
 }
 
-module.exports = { request, ensureSession, ApiError };
+module.exports = { request, ensureSession };

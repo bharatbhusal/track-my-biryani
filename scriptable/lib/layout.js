@@ -1,23 +1,16 @@
 module.exports = {
-  family,
   isAccessory,
   isSmall,
   isMedium,
   isLarge,
-  isExtraLarge,
   isCircular,
   isRectangular,
   isInline,
-  mode,
   scale,
   font,
 };
 
 // ponytail: widgetFamily/runsInAccessoryWidget live on Scriptable's GLOBAL `config`, not our settings module
-
-function family() {
-  return config.widgetFamily;
-}
 
 function isAccessory() {
   return config.runsInAccessoryWidget;
@@ -32,12 +25,8 @@ function isMedium() {
 }
 
 function isLarge() {
-  // includes extraLarge for convenience — use isExtraLarge() for strict check
+  // includes extraLarge for convenience
   return config.widgetFamily === "large" || config.widgetFamily === "extraLarge";
-}
-
-function isExtraLarge() {
-  return config.widgetFamily === "extraLarge";
 }
 
 function isCircular() {
@@ -50,14 +39,6 @@ function isRectangular() {
 
 function isInline() {
   return config.widgetFamily === "accessoryInline";
-}
-
-function mode() {
-  const f = config.widgetFamily;
-  if (f === "small" || config.runsInAccessoryWidget) return "compact";
-  if (f === "medium") return "standard";
-  if (f === "large" || f === "extraLarge") return "expanded";
-  return "standard";
 }
 
 function scale(pts) {

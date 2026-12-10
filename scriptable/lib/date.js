@@ -1,6 +1,5 @@
 module.exports = {
   currentMonthRange,
-  rangeForDays,
   currentMonthProgress,
   budgetPeriodProgress,
   formatDay,
@@ -26,15 +25,6 @@ function currentMonthRange() {
     from: from.toISOString(),
     to: to.toISOString(),
   };
-}
-
-function rangeForDays(n) {
-  const to = new Date();
-  to.setHours(23, 59, 59, 999);
-  const from = new Date(to);
-  from.setDate(to.getDate() - (n - 1));
-  from.setHours(0, 0, 0, 0);
-  return { from: from.toISOString(), to: to.toISOString() };
 }
 
 function currentMonthProgress() {

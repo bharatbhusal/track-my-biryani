@@ -15,6 +15,8 @@ module.exports = {
   expenses,
   buckets,
   budgets,
+  categories,
+  createExpense,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -125,6 +127,33 @@ function buckets({ page = 1, pageSize = 4 } = {}) {
 // Flattens groups, optionally filters by bucketId, maps to flat view model
 // with normalized numbers and consistent null handling for category fields.
 // ─────────────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// Categories: POST /categories/search → {items: [{_id, name, emoji, color}]}
+// Returns the flat list for bucket/category pickers.
+// ─────────────────────────────────────────────────────────────────────────────
+function categories({ bucketId } = {}) {
+  const body = {
+    filterCriteria: {
+      bucket: bucketId ? { preset: "MULTIPLE", ids: [bucketId] } : { preset: "ALL" },
+      owner: { preset: "ALL" },
+    },
+    sortCriteria: { field: "name", direction: "ASC" },
+    pagination: { page: 1, pageSize: 100 },
+  };
+  return request("/categories/search", { method: "POST", body }).then((res) =>
+    Array.isArray(res?.items) ? res.items : [],
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Create expense: POST /expenses → created expense
+// Payload must satisfy the backend expenseSchema (title, amount, categoryId,
+// bucketId, currency; notes/images/location/paidAt optional).
+// ─────────────────────────────────────────────────────────────────────────────
+function createExpense(payload) {
+  return request("/expenses", { method: "POST", body: payload });
+}
+
 function budgets({ bucketId } = {}) {
   return request("/budgets").then((groups) => {
     const flat = Array.isArray(groups)

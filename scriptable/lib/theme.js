@@ -19,19 +19,17 @@ function t(key) {
 }
 
 function background() {
-  return Color.clear();
-}
-
-function solidBackground(topHex, bottomHex) {
-  const g = new LinearGradient();
-  g.colors = [new Color(topHex), new Color(bottomHex)];
-  g.locations = [0, 1];
-  return g;
+  // Lock screen accessory widgets sit on the system's own glass and read
+  // better clear. Home screen widgets need a tinted surface: since iOS 26
+  // Liquid Glass they render fully transparent, which makes text unreadable
+  // over wallpapers.
+  const accessory = typeof config !== "undefined" && config.runsInAccessoryWidget;
+  if (accessory) return Color.clear();
+  return Color.dynamic(new Color("#ffffff", 0.76), new Color("#1c1c1e", 0.76));
 }
 
 module.exports = {
   PALETTE,
   t,
   background,
-  solidBackground,
 };

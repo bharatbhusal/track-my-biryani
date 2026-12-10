@@ -106,7 +106,7 @@ const categorySelectionSchema = z.discriminatedUnion("preset", [
 
 const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).max(1000).default(1),
-  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+  pageSize: z.coerce.number().int().min(1).max(300).default(20),
 });
 
 const expenseSortSchema = z.object({
