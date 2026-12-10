@@ -44,6 +44,7 @@ export const api = createApi({
   baseQuery,
   tagTypes: [
     "Auth",
+    "ApiKey",
     "Expense",
     "ExpenseList",
     "ExpenseStats",

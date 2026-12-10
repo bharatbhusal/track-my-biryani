@@ -68,6 +68,8 @@ type ConfirmDialogProps = {
   description: string;
   onConfirm: () => void;
   onCancel: () => void;
+  confirmDisabled?: boolean;
+  confirmLabel?: string;
 };
 
 export function ConfirmDialog({
@@ -77,6 +79,8 @@ export function ConfirmDialog({
   description,
   onConfirm,
   onCancel,
+  confirmDisabled = false,
+  confirmLabel = "Confirm",
 }: ConfirmDialogProps) {
   return (
     <Modal
@@ -91,8 +95,8 @@ export function ConfirmDialog({
         <Button variant="ghost" onClick={onCancel} autoFocus>
           Cancel
         </Button>
-        <Button variant="destructive" onClick={onConfirm}>
-          Confirm
+        <Button variant="destructive" onClick={onConfirm} disabled={confirmDisabled}>
+          {confirmLabel}
         </Button>
       </div>
     </Modal>

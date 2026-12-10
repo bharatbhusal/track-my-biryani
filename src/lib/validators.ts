@@ -15,6 +15,10 @@ export const loginSchema = z.object({
   password: z.string().min(8),
 });
 
+export const createApiKeySchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(60),
+});
+
 export const categorySchema = z.object({
   name: z.string().min(1).max(50),
   color: z.string().regex(HEX_COLOR_REGEX).optional(),

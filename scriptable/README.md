@@ -21,7 +21,7 @@ Six widget scripts ship:
 - The Scriptable app from the App Store (free).
 - The Track My Biryani server running and reachable from the phone — the web
   app in the same Wi-Fi network for local development, or the public site.
-- Your Track My Biryani username and password.
+- An API key from Track My Biryani (More → API keys → Generate).
 
 ## Install
 
@@ -41,6 +41,7 @@ Six widget scripts ship:
    ├── daily-trend.js
    ├── bucket-summary.js
    ├── accessory.js
+   ├── TMBSetup.js
    ├── config.js
    ├── lib/
    │   ├── bootstrap.js
@@ -67,16 +68,22 @@ Six widget scripts ship:
    `lib/theme`, which resolve relative to the running script. Mirroring the
    tree above is what makes those imports work — do not flatten the folders.
 
-## First run: credentials
+## First run: API key
 
-The first time any widget script runs, Scriptable shows an alert asking for
-your Track My Biryani username and password (`keychain.ensureCredentials`).
-Both are stored in the iOS Keychain, and the auth cookie returned by the API
-is stored in the Keychain too, so later runs log in silently.
+API keys are created in the Track My Biryani web app under **More → API keys**.
+The full key is shown only once, so copy it immediately.
 
-To reset the credentials: set `RESET_CREDENTIALS: true` in `config.js`, run
-any widget script once (stored credentials are deleted), then set it back to
-`false`. The next run prompts for credentials again.
+1. Run `TMBSetup` in the Scriptable app (not as a widget).
+2. Paste the API key when prompted.
+3. `TMBSetup` validates it against `/auth/me` and stores it in the iOS Keychain.
+   Later widget runs use it silently.
+
+To reset the key: run `TMBSetup` and choose **Remove stored key**, or set
+`RESET_API_KEY: true` in `config.js`, run any script once, then set it back to
+`false`.
+
+Revoking the key in the web app takes effect immediately: the next widget run
+shows a re-authentication message.
 
 To test a script, open the Scriptable app, pick the script, and tap the play
 button — the widget preview renders and any `DEBUG` logs print to the
@@ -88,9 +95,9 @@ Scriptable console.
 | ------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | `BASE_URL`          | `http://localhost:3200/api`                                                       | API base URL the widgets call                                           | For production change the value to `https://trackmybiryani.bharatbhusal.com/api` (also noted in a comment above the key). |
 | `WEBSITE_URL`       | `http://localhost:3200`                                                           | Web app base URL, used to open the app from a widget                    | Production: `https://trackmybiryani.bharatbhusal.com`.                                                                    |
-| `KEYS`              | `{ USERNAME: "tmb_username", PASSWORD: "tmb_password", AUTH_COOKIE: "tmb_auth" }` | Keychain key names for credentials and the auth cookie                  | Leave alone unless you know what you're doing.                                                                            |
+| `KEYS`              | `{ API_KEY: "tmb_api_key" }`                                                       | Keychain key name for the API key                                       | Leave alone unless you know what you're doing.                                                                            |
 | `BUCKET_HEADER`     | `x-bucket-id`                                                                     | HTTP header that selects the bucket for a request                       | Sent only when a bucket id is supplied (bucket-summary).                                                                  |
-| `RESET_CREDENTIALS` | `false`                                                                           | `true` deletes stored credentials on the next run so the app re-prompts | Set to `true`, run a script once, set back to `false`.                                                                    |
+| `RESET_API_KEY`     | `false`                                                                           | `true` deletes the stored API key on the next run so setup re-prompts   | Set to `true`, run a script once, set back to `false`.                                                                    |
 | `DEBUG`             | `true`                                                                            | Prints request logs to the Scriptable console                           | Set `false` to silence.                                                                                                   |
 | `REFRESH_MINUTES`   | `15`                                                                              | Widget refresh interval (`refreshAfterDate`)                            | iOS decides the actual refresh timing; this is the minimum.                                                               |
 | `REQUEST_TIMEOUT`   | `15`                                                                              | Request timeout in seconds                                              |                                                                                                                           |
@@ -156,9 +163,8 @@ server):
 - **Nothing shows** — check the logs: `DEBUG: true` in `config.js` prints
   request logs to the Scriptable console (open the script in the app and run
   it). A failed request logs its path before the error widget renders.
-- **"Login failed"** — wrong credentials. Set `RESET_CREDENTIALS: true` in
-  `config.js`, run the script once, set it back to `false`, and enter the
-  correct credentials when prompted.
+- **"API key invalid or revoked"** — the key was revoked or is wrong. Create a
+  new key in the web app and run `TMBSetup` again.
 - **Widget can't reach the server** — `BASE_URL` is wrong, the server isn't on
   the same network, or iOS blocked the plain-HTTP request. Use the HTTPS
   production URL for anything outside your home network.
@@ -170,7 +176,7 @@ server):
   others render nothing useful in a slot they don't support. Pick a script
   that matches the slot.
 - **Error widget** — `bootstrap` renders an error widget with a short hint
-  ("Check DEBUG logs. Set RESET_CREDENTIALS=true …"). Read the full message
+  ("Check DEBUG logs. Run TMBSetup …"). Read the full message
   from the Scriptable console.
 
 ## Development notes

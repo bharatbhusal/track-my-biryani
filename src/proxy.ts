@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { verifyToken } from "@/lib/auth";
+import { verifyToken } from "@/lib/jwt";
 import { AUTH_COOKIE, PROTECTED_ROUTES } from "@/lib/constants";
 
 const AUTH_PAGES = ["/auth/login"];
@@ -121,5 +121,6 @@ export const config = {
     "/buckets/:path*",
     "/budgets/:path*",
     "/budgets",
+    "/api-keys/:path*",
   ],
 };

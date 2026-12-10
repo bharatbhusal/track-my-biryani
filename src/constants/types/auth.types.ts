@@ -5,6 +5,10 @@ export type AuthUser = {
   bucketId: string;
 };
 
+export type AuthMethod = "cookie" | "api_key";
+
+export type ResolvedAuth = AuthUser & { method: AuthMethod };
+
 export type ProfileUser = AuthUser & {
   avatar?: string;
   googleLinked: boolean;

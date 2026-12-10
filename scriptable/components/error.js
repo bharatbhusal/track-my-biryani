@@ -38,7 +38,7 @@ function addErrorState(parent, e) {
   title.lineLimit = 2;
   parent.addSpacer(4);
   const hint = parent.addText(
-    "Check DEBUG logs. Set RESET_CREDENTIALS=true in config.js to re-enter credentials.",
+    "Check DEBUG logs. Run TMBSetup to set or reset your API key.",
   );
   hint.font = layout.font("regular", 9);
   hint.textColor = theme.t("muted");

@@ -5,7 +5,16 @@ import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FiFileText, FiLogOut, FiMoon, FiPieChart, FiSun, FiUser, FiUsers } from "react-icons/fi";
+import {
+  FiFileText,
+  FiKey,
+  FiLogOut,
+  FiMoon,
+  FiPieChart,
+  FiSun,
+  FiUser,
+  FiUsers,
+} from "react-icons/fi";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -126,6 +135,23 @@ export function MorePage() {
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--color-muted)]"
           >
             <FiFileText className="h-4 w-4" />
+          </span>
+        </Link>
+      </Card>
+      <Card>
+        <Link href="/api-keys" className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">API keys</p>
+            <p className="truncate text-xs text-[var(--color-muted)]">
+              Generate keys for external scrips and automation.
+            </p>
+          </div>
+
+          <span
+            aria-hidden="true"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center text-[var(--color-muted)]"
+          >
+            <FiKey className="h-4 w-4" />
           </span>
         </Link>
       </Card>
