@@ -6,11 +6,16 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/modals/dialog";
 import { GoogleButton } from "@/features/auth/google-button";
 import { EditProfileDialog } from "@/features/profile/edit-profile-dialog";
+import { CURRENCY_META, SUPPORTED_CURRENCIES, type CurrencyCode } from "@/constants/currencies";
 import type { ProfileUser } from "@/constants/types/auth.types";
 import { useGetMeQuery, useUnlinkGoogleMutation } from "@/lib/api/auth";
+import { useGetPreferencesQuery, useUpdatePreferencesMutation } from "@/lib/api/preferences";
+import { useAppDispatch } from "@/store/hooks";
+import { setCurrency } from "@/store/slices/preferencesSlice";
 import Image from "next/image";
 
 function initials(name: string): string {
@@ -36,8 +41,24 @@ export function ProfileView({
   const { data, refetch } = useGetMeQuery();
   const profile = data ?? initialProfile;
   const [unlinkGoogle] = useUnlinkGoogleMutation();
+  const { data: preferences } = useGetPreferencesQuery();
+  const [updatePreferences, { isLoading: savingCurrency }] = useUpdatePreferencesMutation();
+  const dispatch = useAppDispatch();
   const [editOpen, setEditOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
+
+  const currency = preferences?.currency ?? "INR";
+
+  const onCurrencyChange = async (event: React.ChangeEvent<HTMLSelectElement>) => {
+    const next = event.target.value as CurrencyCode;
+    try {
+      const saved = await updatePreferences({ currency: next }).unwrap();
+      dispatch(setCurrency(saved.currency));
+      toast.success(`Currency set to ${CURRENCY_META[saved.currency].name}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update currency");
+    }
+  };
 
   useEffect(() => {
     if (oauthError) {
@@ -123,6 +144,25 @@ export function ProfileView({
             <dd className="text-right">{profile.hasPassword ? "Set" : "Not set"}</dd>
           </div>
         </dl>
+      </Card>
+
+      <Card>
+        <CardTitle className="mb-3 text-base">Currency</CardTitle>
+        <p className="mb-3 text-sm text-[var(--color-muted)]">
+          Used when posting expenses and budgets, and when showing every total.
+        </p>
+        <Select
+          aria-label="Preferred currency"
+          value={currency}
+          onChange={onCurrencyChange}
+          disabled={savingCurrency}
+        >
+          {SUPPORTED_CURRENCIES.map((code) => (
+            <option key={code} value={code}>
+              {CURRENCY_META[code].name} ({code})
+            </option>
+          ))}
+        </Select>
       </Card>
 
       <Card>

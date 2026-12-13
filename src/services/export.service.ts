@@ -1,8 +1,11 @@
 import { AppError } from "@/lib/errors";
+import { DEFAULT_CURRENCY } from "@/constants/currencies";
 import { VALIDATION_ERRORS } from "@/constants/error-messages";
+import { convertAmount } from "@/lib/currency";
 import { buildTimestampedFilename } from "@/lib/naming";
 import { getValidBuckets } from "@/lib/query-builders/membership";
 import exportRepository from "@/repositories/export.repository";
+import { getConversionContext } from "@/services/fx.service";
 
 export type ExportType = "all" | "expenses" | "categories";
 
@@ -10,13 +13,23 @@ async function getExport(userId: string, type?: string | null) {
   if (type && type !== "all" && type !== "expenses" && type !== "categories") {
     throw new AppError(VALIDATION_ERRORS.INVALID_FIELD("type"), 400);
   }
-  const validBuckets = await getValidBuckets(userId);
+  const [validBuckets, conversion] = await Promise.all([
+    getValidBuckets(userId),
+    getConversionContext(userId),
+  ]);
   const { categories, expenses, monthlyExpenses } =
     await exportRepository.getExportData(validBuckets);
 
+  const toPreferred = (amount: number, currency?: string) =>
+    convertAmount(amount, currency ?? DEFAULT_CURRENCY, conversion.preferred, conversion.rates);
+
   const exportedAt = new Date().toISOString();
   const analytics = {
-    totalMonthlySpend: monthlyExpenses.reduce((sum, item) => sum + item.amount, 0),
+    totalMonthlySpend: monthlyExpenses.reduce(
+      (sum, item) => sum + toPreferred(item.amount, item.currency),
+      0,
+    ),
+    preferredCurrency: conversion.preferred,
     expenseCount: expenses.length,
     categoryCount: categories.length,
     exportGeneratedAt: exportedAt,
@@ -43,7 +56,9 @@ async function getExport(userId: string, type?: string | null) {
         )?.name ?? "Unknown",
       images: expense.images,
       location: expense.location,
-      currency: expense.currency,
+      currency: expense.currency ?? DEFAULT_CURRENCY,
+      amountPreferred: toPreferred(expense.amount, expense.currency),
+      preferredCurrency: conversion.preferred,
       paidAt: (expense.paidAt as Date).toISOString(),
       createdAt: (expense as { createdAt?: Date }).createdAt?.toISOString(),
     })),

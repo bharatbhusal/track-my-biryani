@@ -70,7 +70,12 @@ export function ExpenseCard({ expense, onEdit, onDelete }: Props) {
       </div>
       <div className="flex gap-2 items-center shrink-0">
         <div className="text-right shrink-0">
-          <p className="font-semibold">{formatCurrency(expense.amount, currency)}</p>
+          <p className="font-semibold">
+            {formatCurrency(
+              expense.amountPreferred ?? expense.amount,
+              expense.preferredCurrency ?? expense.currency ?? currency,
+            )}
+          </p>
         </div>
         {hasActions && (
           <>

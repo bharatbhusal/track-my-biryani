@@ -1,3 +1,5 @@
+import type { CurrencyCode } from "@/constants/currencies";
+
 export type BudgetPeriod = "weekly" | "monthly" | "yearly";
 
 export type BudgetItem = {
@@ -12,6 +14,9 @@ export type BudgetItem = {
   categoryEmoji?: string;
   ownerId: string;
   amount: number;
+  currency: CurrencyCode;
+  amountPreferred?: number;
+  preferredCurrency?: CurrencyCode;
   period: BudgetPeriod;
   spent: number;
   remaining: number;
@@ -32,6 +37,7 @@ export type CreateBudgetPayload = {
   bucketId: string;
   categoryId?: string | null;
   amount: number;
+  currency?: CurrencyCode;
   period: BudgetPeriod;
 };
 
@@ -39,5 +45,6 @@ export type UpdateBudgetPayload = {
   bucketId?: string;
   categoryId?: string | null;
   amount?: number;
+  currency?: CurrencyCode;
   period?: BudgetPeriod;
 };

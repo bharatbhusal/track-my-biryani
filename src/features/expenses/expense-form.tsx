@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { DropdownList } from "@/components/ui/dropdown-list";
 import { Spinner } from "@/components/ui/spinner";
 import { ExpenseFormSkeleton } from "@/components/skeletons";
+import { normalizeCurrency } from "@/lib/currency";
 import { getLocalDateTimeInputValue, toUtcIsoString } from "@/lib/datetime";
 import { useAppSelector } from "@/store/hooks";
 import { useAllBuckets } from "@/lib/api/buckets";
@@ -31,8 +32,11 @@ import {
 } from "@/lib/api/expenses";
 import { AddCategoryDialog } from "@/features/categories/components/add-category-dialog";
 import { AddBucketDialog } from "@/features/buckets/components/add-bucket-dialog";
+import { CurrencyNotice, CurrencySelector } from "@/components/forms/currency-field";
+import { useGetRatesQuery } from "@/lib/api/preferences";
 import { useLazySearchCategoriesQuery } from "@/lib/api/categories";
 import { personalBucketId, scopedCategoryRequest } from "@/lib/filters";
+import { CURRENCY_META, type CurrencyCode } from "@/constants/currencies";
 import type { CategoryItem, CreateExpensePayload } from "@/constants/types/expense.types";
 
 const schema = z.object({
@@ -61,9 +65,10 @@ const FIELD_ORDER: (keyof FormValues)[] = [
 
 export function ExpenseForm({ id }: ExpenseFormProps) {
   const router = useRouter();
-  const currency = useAppSelector((s) => s.preferences.currency);
-  const locale = useAppSelector((s) => s.preferences.locale);
+  const preferredCurrency = useAppSelector((s) => s.preferences.currency);
   const isEditing = Boolean(id);
+  const [pickedCurrency, setPickedCurrency] = useState<CurrencyCode | null>(null);
+  const { data: ratesData } = useGetRatesQuery();
 
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [searchCategories] = useLazySearchCategoriesQuery();
@@ -74,6 +79,10 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
   });
   const [createExpense] = useCreateExpenseMutation();
   const [updateExpense] = useUpdateExpenseMutation();
+
+  const displayCurrency: CurrencyCode = isEditing
+    ? (pickedCurrency ?? normalizeCurrency(currentExpense?.currency, preferredCurrency))
+    : preferredCurrency;
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [addCategoryOpen, setAddCategoryOpen] = useState(false);
@@ -122,6 +131,10 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
     control,
     name: "bucketId",
   });
+  const watchedAmount = useWatch({
+    control,
+    name: "amount",
+  });
 
   // ponytail: form categories are fetched locally per selected bucket so the
   // page's shared category slice keeps whatever the filters chose.
@@ -167,7 +180,7 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
         categoryId: values.categoryId,
         bucketId: values.bucketId,
         paidAt: toUtcIsoString(values.paidAt),
-        currency,
+        ...(isEditing ? { currency: displayCurrency } : {}),
         images: [],
         location: { latitude: 0, longitude: 0 },
         notes: values.notes,
@@ -248,15 +261,7 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
                   <FormControl>
                     <div className="relative">
                       <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-2xl text-[var(--color-muted)]">
-                        {(0)
-                          .toLocaleString(locale, {
-                            style: "currency",
-                            currency,
-                            minimumFractionDigits: 0,
-                            maximumFractionDigits: 0,
-                          })
-                          .replace(/[\d.,\s]/g, "")
-                          .trim() || currency}
+                        {CURRENCY_META[displayCurrency].symbol}
                       </span>
                       <Input
                         id="expense-amount"
@@ -275,6 +280,17 @@ export function ExpenseForm({ id }: ExpenseFormProps) {
                       />
                     </div>
                   </FormControl>
+                  {isEditing ? (
+                    <CurrencySelector
+                      value={displayCurrency}
+                      onChange={setPickedCurrency}
+                      preferred={preferredCurrency}
+                      amount={watchedAmount}
+                      rates={ratesData?.rates}
+                    />
+                  ) : (
+                    <CurrencyNotice currency={preferredCurrency} />
+                  )}
                   <FormMessage />
                 </FormItem>
               )}

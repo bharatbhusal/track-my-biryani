@@ -1,3 +1,5 @@
+import { formatCurrency } from "@/lib/format";
+
 export type StackedRow = Record<string, string | number>;
 
 // ponytail: shared ~15-line dup from cash-flow + spending-bar charts.
@@ -24,14 +26,9 @@ export function chartColor(
   return map[name] ?? fallback;
 }
 
-// ponytail: one currency locale for all charts (en-US).
-export function formatChartCurrency(value: number, currency = "USD"): string {
-  return value.toLocaleString("en-US", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
+// ponytail: charts share the app-wide currency formatter so symbols match.
+export function formatChartCurrency(value: number, currency = "INR"): string {
+  return formatCurrency(value, currency);
 }
 
 // ponytail: one axis/grid/palette source; XAxis keeps

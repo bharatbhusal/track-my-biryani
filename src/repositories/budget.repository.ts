@@ -1,6 +1,8 @@
 import { Types } from "mongoose";
 
+import { DEFAULT_CURRENCY, type CurrencyCode } from "@/constants/currencies";
 import { boundsForBudgetPeriod } from "@/lib/date-range";
+import { buildAmountConversionStage, convertAmount, type ConversionContext } from "@/lib/currency";
 import { getValidBuckets } from "@/lib/query-builders/membership";
 import { BucketModel } from "@/models/Bucket";
 import { BudgetModel } from "@/models/Budget";
@@ -14,6 +16,7 @@ type BudgetLean = {
   categoryId: Types.ObjectId | null;
   ownerId: Types.ObjectId;
   amount: number;
+  currency?: CurrencyCode;
   period: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -24,6 +27,7 @@ async function createBudget(data: {
   categoryId: Types.ObjectId | null;
   ownerId: Types.ObjectId;
   amount: number;
+  currency: CurrencyCode;
   period: string;
 }) {
   const budget = await BudgetModel.create(data);
@@ -49,11 +53,12 @@ async function deleteBudget(id: string) {
   return BudgetModel.findByIdAndDelete(id).lean();
 }
 
-function toBudgetItem(
+export function toBudgetItem(
   b: Record<string, unknown>,
   bucketMap: Map<string, { name: string; icon?: string; isPersonal?: boolean }>,
   categoryMap: Map<string, { name: string; color: string; emoji?: string }>,
   spentMap: Map<string, number>,
+  conversion?: ConversionContext,
 ): BudgetItem {
   const id = (b._id as Types.ObjectId).toString();
   const bucketId = (b.bucketId as Types.ObjectId).toString();
@@ -61,8 +66,12 @@ function toBudgetItem(
   const bucket = bucketMap.get(bucketId);
   const cat = categoryId ? categoryMap.get(categoryId) : undefined;
   const amount = b.amount as number;
+  const currency = (b.currency as CurrencyCode | undefined) ?? DEFAULT_CURRENCY;
   const spent = spentMap.get(id) ?? 0;
-  const pct = amount > 0 ? Math.round((spent / amount) * 100) : 0;
+  const amountPreferred = conversion
+    ? convertAmount(amount, currency, conversion.preferred, conversion.rates)
+    : amount;
+  const pct = amountPreferred > 0 ? Math.round((spent / amountPreferred) * 100) : 0;
   return {
     _id: id,
     bucketId,
@@ -75,9 +84,12 @@ function toBudgetItem(
     categoryEmoji: cat?.emoji,
     ownerId: (b.ownerId as Types.ObjectId).toString(),
     amount,
+    currency,
+    amountPreferred,
+    preferredCurrency: conversion?.preferred,
     period: b.period as BudgetPeriod,
     spent,
-    remaining: Math.max(0, amount - spent),
+    remaining: Math.max(0, amountPreferred - spent),
     pct,
     createdAt: (b.createdAt as Date | undefined)?.toISOString(),
     updatedAt: (b.updatedAt as Date | undefined)?.toISOString(),
@@ -86,7 +98,10 @@ function toBudgetItem(
 
 // ponytail: one $group per period (weekly/monthly/yearly share bounds),
 // bucket-level budgets read the bucket total, category budgets their slice.
-async function getSpentMap(budgets: BudgetLean[]): Promise<Map<string, number>> {
+async function getSpentMap(
+  budgets: BudgetLean[],
+  conversion?: ConversionContext,
+): Promise<Map<string, number>> {
   const spent = new Map<string, number>();
   const byPeriod = new Map<string, BudgetLean[]>();
   for (const b of budgets) {
@@ -106,10 +121,11 @@ async function getSpentMap(budgets: BudgetLean[]): Promise<Map<string, number>> 
         total: number;
       }>([
         { $match: { bucketId: { $in: bucketIds }, paidAt: { $gte: from, $lte: to } } },
+        ...(conversion ? [buildAmountConversionStage(conversion.preferred, conversion.rates)] : []),
         {
           $group: {
             _id: { bucketId: "$bucketId", categoryId: "$categoryId" },
-            total: { $sum: "$amount" },
+            total: { $sum: conversion ? "$_amount" : "$amount" },
           },
         },
       ]);
@@ -136,7 +152,7 @@ async function getSpentMap(budgets: BudgetLean[]): Promise<Map<string, number>> 
   return spent;
 }
 
-async function buildGroups(userId: string): Promise<BudgetGroup[]> {
+async function buildGroups(userId: string, conversion?: ConversionContext): Promise<BudgetGroup[]> {
   const validBuckets = await getValidBuckets(userId);
   if (validBuckets.length === 0) return [];
   const budgets = (await listBudgetsForBuckets(validBuckets)) as unknown as BudgetLean[];
@@ -173,10 +189,16 @@ async function buildGroups(userId: string): Promise<BudgetGroup[]> {
     ),
   );
 
-  const spentMap = await getSpentMap(budgets);
+  const spentMap = await getSpentMap(budgets, conversion);
 
   const items = budgets.map((b) =>
-    toBudgetItem(b as unknown as Record<string, unknown>, bucketMap, categoryMap, spentMap),
+    toBudgetItem(
+      b as unknown as Record<string, unknown>,
+      bucketMap,
+      categoryMap,
+      spentMap,
+      conversion,
+    ),
   );
 
   // group by bucket

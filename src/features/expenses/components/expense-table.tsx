@@ -127,7 +127,10 @@ export function ExpenseTable({
           <>
             {isSection ? (
               Array.from(groupedItems.entries()).map(([date, dayItems]) => {
-                const dayTotal = dayItems.reduce((sum, expense) => sum + expense.amount, 0);
+                const dayTotal = dayItems.reduce(
+                  (sum, expense) => sum + (expense.amountPreferred ?? expense.amount),
+                  0,
+                );
                 return (
                   <div key={date} className="space-y-2">
                     <div className="flex items-center justify-between px-2 py-1">
@@ -208,7 +211,10 @@ export function ExpenseTable({
                     {expense.posterName ?? "—"}
                   </TableCell>
                   <TableCell className="font-semibold">
-                    {formatCurrency(expense.amount, expense.currency || currency)}
+                    {formatCurrency(
+                      expense.amountPreferred ?? expense.amount,
+                      expense.preferredCurrency ?? expense.currency ?? currency,
+                    )}
                   </TableCell>
                   <TableCell className="text-xs text-[var(--color-muted)]">
                     {formatDate(expense.paidAt, locale, timezone)}

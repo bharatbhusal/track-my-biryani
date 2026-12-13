@@ -65,7 +65,10 @@ export function BudgetCard({ budget }: { budget: BudgetItem }) {
           </div>
           <div className="flex items-center gap-1 shrink-0">
             <p className="text-sm font-semibold whitespace-nowrap">
-              {formatCurrency(budget.amount, currency)}
+              {formatCurrency(
+                budget.amountPreferred ?? budget.amount,
+                budget.preferredCurrency ?? currency,
+              )}
             </p>
             {isOwner && (
               <CardMenu options={menuOptions} onSelect={handleMenu} label="Budget actions" />
@@ -85,7 +88,7 @@ export function BudgetCard({ budget }: { budget: BudgetItem }) {
             />
           </div>
           <div className="flex justify-between text-xs text-[var(--color-muted)]">
-            <span>{formatCurrency(budget.spent, currency)} spent</span>
+            <span>{formatCurrency(budget.spent, budget.preferredCurrency ?? currency)} spent</span>
             <span className={over ? "text-[var(--color-danger)] font-medium" : ""}>
               {over ? (
                 <>

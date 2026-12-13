@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 
+import { buildAmountConversionStage, type ConversionContext } from "@/lib/currency";
 import { buildExpenseQuery } from "@/lib/query-builders";
 import { ExpenseModel } from "@/models/Expense";
 import { CategoryModel } from "@/models/Category";
@@ -296,7 +297,12 @@ async function getCategoryRangeStats(
   from: Date,
   to: Date,
   bucketId: string,
+  conversion?: ConversionContext,
 ) {
+  const amountField = conversion ? "$_amount" : "$amount";
+  const conversionStage = conversion
+    ? [buildAmountConversionStage(conversion.preferred, conversion.rates)]
+    : [];
   const match: Record<string, unknown> = {
     bucketId: new Types.ObjectId(bucketId),
     paidAt: { $gte: from, $lte: to },
@@ -312,28 +318,31 @@ async function getCategoryRangeStats(
   const [categoryResult, totalResult, trend] = await Promise.all([
     ExpenseModel.aggregate<SummaryBucket>([
       { $match: categoryMatch },
+      ...conversionStage,
       {
         $group: {
           _id: null,
-          total: { $sum: "$amount" },
+          total: { $sum: amountField },
           count: { $sum: 1 },
-          avg: { $avg: "$amount" },
-          min: { $min: "$amount" },
-          max: { $max: "$amount" },
+          avg: { $avg: amountField },
+          min: { $min: amountField },
+          max: { $max: amountField },
         },
       },
     ]),
     ExpenseModel.aggregate<SummaryBucket>([
       { $match: match },
+      ...conversionStage,
       {
         $group: {
           _id: null,
-          total: { $sum: "$amount" },
+          total: { $sum: amountField },
         },
       },
     ]),
     ExpenseModel.aggregate([
       { $match: categoryMatch },
+      ...conversionStage,
       {
         $group: {
           _id: {
@@ -342,7 +351,7 @@ async function getCategoryRangeStats(
               date: "$paidAt",
             },
           },
-          total: { $sum: "$amount" },
+          total: { $sum: amountField },
         },
       },
       { $sort: { _id: 1 } },
@@ -593,16 +602,18 @@ async function getDistribution(
 
 async function getFilteredCategoryDistribution(
   query: Record<string, unknown>,
+  conversion?: ConversionContext,
 ): Promise<CategoryBreakdownPoint[]> {
   const totals = await ExpenseModel.aggregate<{
     _id: Types.ObjectId | null;
     value: number;
   }>([
     { $match: query },
+    ...(conversion ? [buildAmountConversionStage(conversion.preferred, conversion.rates)] : []),
     {
       $group: {
         _id: "$categoryId",
-        value: { $sum: "$amount" },
+        value: { $sum: conversion ? "$_amount" : "$amount" },
       },
     },
   ]);
@@ -634,6 +645,7 @@ async function getExpenseStatsForCategories(
   from: Date,
   to: Date,
   bucketId?: Record<string, unknown>,
+  conversion?: ConversionContext,
 ): Promise<{
   total: number;
   min: number;
@@ -647,16 +659,18 @@ async function getExpenseStatsForCategories(
   };
   if (bucketId) match.bucketId = bucketId;
 
+  const amountField = conversion ? "$_amount" : "$amount";
   const [result] = await ExpenseModel.aggregate<SummaryBucket>([
     { $match: match },
+    ...(conversion ? [buildAmountConversionStage(conversion.preferred, conversion.rates)] : []),
     {
       $group: {
         _id: null,
-        total: { $sum: "$amount" },
+        total: { $sum: amountField },
         count: { $sum: 1 },
-        avg: { $avg: "$amount" },
-        min: { $min: "$amount" },
-        max: { $max: "$amount" },
+        avg: { $avg: amountField },
+        min: { $min: amountField },
+        max: { $max: amountField },
       },
     },
   ]);
@@ -670,17 +684,22 @@ async function getExpenseStatsForCategories(
   };
 }
 
-async function getExpenseOverviewStats(match: Record<string, unknown>) {
+async function getExpenseOverviewStats(
+  match: Record<string, unknown>,
+  conversion?: ConversionContext,
+) {
+  const amountField = conversion ? "$_amount" : "$amount";
   const [result] = await ExpenseModel.aggregate([
     { $match: match },
+    ...(conversion ? [buildAmountConversionStage(conversion.preferred, conversion.rates)] : []),
     {
       $group: {
         _id: null,
-        total: { $sum: "$amount" },
+        total: { $sum: amountField },
         count: { $sum: 1 },
-        avg: { $avg: "$amount" },
-        min: { $min: "$amount" },
-        max: { $max: "$amount" },
+        avg: { $avg: amountField },
+        min: { $min: amountField },
+        max: { $max: amountField },
         categories: { $addToSet: "$categoryId" },
       },
     },
@@ -696,8 +715,14 @@ async function getExpenseOverviewStats(match: Record<string, unknown>) {
   };
 }
 
-async function getChartData(match: Record<string, unknown>, from: Date, to: Date) {
+async function getChartData(
+  match: Record<string, unknown>,
+  from: Date,
+  to: Date,
+  conversion?: ConversionContext,
+) {
   const dayDiff = Math.ceil((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24));
+  const amountField = conversion ? "$_amount" : "$amount";
 
   let dateGroup: Record<string, unknown>;
   if (dayDiff <= 1) {
@@ -715,13 +740,14 @@ async function getChartData(match: Record<string, unknown>, from: Date, to: Date
   const [periodData, categories] = await Promise.all([
     ExpenseModel.aggregate([
       { $match: match },
+      ...(conversion ? [buildAmountConversionStage(conversion.preferred, conversion.rates)] : []),
       {
         $group: {
           _id: {
             period: dateGroup,
             categoryId: "$categoryId",
           },
-          total: { $sum: "$amount" },
+          total: { $sum: amountField },
         },
       },
       { $sort: { "_id.period": 1 } },

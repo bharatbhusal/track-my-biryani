@@ -18,6 +18,7 @@ import {
 } from "@/repositories/category.repository";
 import userRepository from "@/repositories/user.repository";
 import { logAuditEvent } from "@/services/audit.service";
+import { getConversionContext } from "@/services/fx.service";
 import type {
   BucketDetail,
   BucketPreview,
@@ -86,7 +87,10 @@ async function getBucketStats(
   body: unknown,
 ): Promise<BucketDetail> {
   const parsed = bucketStatsSchema.parse(body ?? {});
-  const bucket = await bucketRepository.findBucketById(bucketId);
+  const [bucket, conversion] = await Promise.all([
+    bucketRepository.findBucketById(bucketId),
+    getConversionContext(userId),
+  ]);
   if (!bucket) {
     throw new AppError(BUCKET_ERRORS.NOT_FOUND, 404, ERROR_CODES.NOT_FOUND);
   }
@@ -104,7 +108,11 @@ async function getBucketStats(
     ...criteria,
   };
   const expenseMatch = buildBucketStatsExpenseMatch(userId, filters);
-  const stats = await bucketRepository.getFilteredBucketExpenseStats(bucketId, expenseMatch);
+  const stats = await bucketRepository.getFilteredBucketExpenseStats(
+    bucketId,
+    expenseMatch,
+    conversion,
+  );
   return {
     ...detail,
     role: member.role,
@@ -476,7 +484,8 @@ async function searchBuckets(userId: string, searchRequest: unknown) {
     sortCriteria: parsed.sortCriteria ?? defaults.sortCriteria,
     pagination: parsed.pagination ?? defaults.pagination,
   };
-  return bucketRepository.searchBuckets(userId, request);
+  const conversion = await getConversionContext(userId);
+  return bucketRepository.searchBuckets(userId, request, conversion);
 }
 
 async function requireOwner(

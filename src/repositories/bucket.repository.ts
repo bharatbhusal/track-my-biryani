@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 
+import { buildAmountConversionStage, type ConversionContext } from "@/lib/currency";
 import { applyDateFilter, applyOwnerFilter, buildBucketQuery } from "@/lib/query-builders";
 import { BucketModel } from "@/models/Bucket";
 import { ExpenseModel } from "@/models/Expense";
@@ -180,6 +181,7 @@ export async function expenseExistsInBucket(bucketId: string) {
 export async function getFilteredBucketExpenseStats(
   bucketId: string,
   expenseMatch: Record<string, unknown>,
+  conversion?: ConversionContext,
 ) {
   if (!Types.ObjectId.isValid(bucketId)) {
     return { total: 0, count: 0 };
@@ -190,10 +192,11 @@ export async function getFilteredBucketExpenseStats(
   };
   const [result] = await ExpenseModel.aggregate([
     { $match: match },
+    ...(conversion ? [buildAmountConversionStage(conversion.preferred, conversion.rates)] : []),
     {
       $group: {
         _id: null,
-        total: { $sum: "$amount" },
+        total: { $sum: conversion ? "$_amount" : "$amount" },
         count: { $sum: 1 },
       },
     },
@@ -225,6 +228,7 @@ export async function listOwnerPendingRequests(userId: string) {
 export async function searchBuckets(
   userId: string,
   request: BucketSearchRequest,
+  conversion?: ConversionContext,
 ): Promise<SearchResult<BucketSummary>> {
   const { query, sort, skip, limit } = await buildBucketQuery(userId, request);
 
@@ -247,6 +251,9 @@ export async function searchBuckets(
                 ...expenseMatch,
               },
             },
+            ...(conversion
+              ? [buildAmountConversionStage(conversion.preferred, conversion.rates)]
+              : []),
           ],
           as: "bucketExpenses",
         },
@@ -261,7 +268,7 @@ export async function searchBuckets(
       },
       {
         $addFields: {
-          totalAmount: { $sum: "$bucketExpenses.amount" },
+          totalAmount: { $sum: conversion ? "$bucketExpenses._amount" : "$bucketExpenses.amount" },
           expenseCount: { $size: "$bucketExpenses" },
           ownerName: { $arrayElemAt: ["$ownerUser.name", 0] },
         },

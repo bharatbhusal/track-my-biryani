@@ -8,28 +8,38 @@ import {
   ERROR_CODES,
 } from "@/constants/error-messages";
 import { budgetSchema, budgetUpdateSchema } from "@/lib/validators";
+import type { CurrencyCode } from "@/constants/currencies";
+import { convertAmount, type ConversionContext } from "@/lib/currency";
 import { getValidBuckets } from "@/lib/query-builders/membership";
 import budgetRepository from "@/repositories/budget.repository";
 import { findBucketById } from "@/repositories/bucket.repository";
 import { ensureCategoryInBucket, getCategoryById } from "@/repositories/category.repository";
 import { logAuditEvent } from "@/services/audit.service";
+import { getConversionContext } from "@/services/fx.service";
 import type { BudgetGroup, BudgetItem, BudgetPeriod } from "@/constants/types/budget.types";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES } from "@/constants/types/audit.types";
 
-function fallbackBudgetItem(data: {
-  _id: string;
-  bucketId: string;
-  bucketName?: string;
-  bucketIcon?: string;
-  bucketIsPersonal?: boolean;
-  categoryId: string | null;
-  categoryName?: string;
-  categoryColor?: string;
-  categoryEmoji?: string;
-  ownerId: string;
-  amount: number;
-  period: BudgetPeriod;
-}): BudgetItem {
+function fallbackBudgetItem(
+  data: {
+    _id: string;
+    bucketId: string;
+    bucketName?: string;
+    bucketIcon?: string;
+    bucketIsPersonal?: boolean;
+    categoryId: string | null;
+    categoryName?: string;
+    categoryColor?: string;
+    categoryEmoji?: string;
+    ownerId: string;
+    amount: number;
+    currency: CurrencyCode;
+    period: BudgetPeriod;
+  },
+  conversion?: ConversionContext,
+): BudgetItem {
+  const amountPreferred = conversion
+    ? convertAmount(data.amount, data.currency, conversion.preferred, conversion.rates)
+    : data.amount;
   return {
     _id: data._id,
     bucketId: data.bucketId,
@@ -42,9 +52,12 @@ function fallbackBudgetItem(data: {
     categoryEmoji: data.categoryEmoji,
     ownerId: data.ownerId,
     amount: data.amount,
+    currency: data.currency,
+    amountPreferred,
+    preferredCurrency: conversion?.preferred,
     period: data.period,
     spent: 0,
-    remaining: data.amount,
+    remaining: amountPreferred,
     pct: 0,
     createdAt: undefined,
     updatedAt: undefined,
@@ -52,11 +65,14 @@ function fallbackBudgetItem(data: {
 }
 
 async function listBudgetsService(userId: string): Promise<BudgetGroup[]> {
-  return budgetRepository.buildGroups(userId);
+  const conversion = await getConversionContext(userId);
+  return budgetRepository.buildGroups(userId, conversion);
 }
 
 async function createBudgetService(userId: string, body: unknown): Promise<BudgetItem> {
   const payload = budgetSchema.parse(body);
+  const conversion = await getConversionContext(userId);
+  const currency = payload.currency ?? conversion.preferred;
   const validBuckets = await getValidBuckets(userId);
   const validSet = new Set(validBuckets.map((id) => id.toString()));
   if (!validSet.has(payload.bucketId)) {
@@ -78,6 +94,7 @@ async function createBudgetService(userId: string, body: unknown): Promise<Budge
       categoryId,
       ownerId: new Types.ObjectId(userId),
       amount: payload.amount,
+      currency,
       period: payload.period,
     });
 
@@ -90,26 +107,31 @@ async function createBudgetService(userId: string, body: unknown): Promise<Budge
       note: `Created ${payload.period} budget of ${payload.amount} for ${categoryId ? "category" : "bucket"} ${bucket?.name ?? payload.bucketId}`,
       metadata: {
         amount: payload.amount,
+        currency,
         period: payload.period,
         categoryId: categoryId?.toString() ?? null,
       },
     });
 
     // build single item with spent
-    const groups = await budgetRepository.buildGroups(userId);
+    const groups = await budgetRepository.buildGroups(userId, conversion);
     const found = groups.flatMap((g) => g.budgets).find((b) => b._id === created._id.toString());
     if (found) return found;
-    return fallbackBudgetItem({
-      _id: created._id.toString(),
-      bucketId: payload.bucketId,
-      bucketName: bucket?.name,
-      bucketIcon: bucket?.icon,
-      bucketIsPersonal: bucket?.isPersonal,
-      categoryId: categoryId?.toString() ?? null,
-      ownerId: userId,
-      amount: payload.amount,
-      period: payload.period as BudgetPeriod,
-    });
+    return fallbackBudgetItem(
+      {
+        _id: created._id.toString(),
+        bucketId: payload.bucketId,
+        bucketName: bucket?.name,
+        bucketIcon: bucket?.icon,
+        bucketIsPersonal: bucket?.isPersonal,
+        categoryId: categoryId?.toString() ?? null,
+        ownerId: userId,
+        amount: payload.amount,
+        currency,
+        period: payload.period as BudgetPeriod,
+      },
+      conversion,
+    );
   } catch (e: unknown) {
     if ((e as { code?: number }).code === 11000) {
       throw new AppError(BUDGET_ERRORS.ALREADY_EXISTS, 409, ERROR_CODES.ALREADY_EXISTS);
@@ -124,6 +146,7 @@ async function updateBudgetService(
   body: unknown,
 ): Promise<BudgetItem> {
   const payload = budgetUpdateSchema.parse(body);
+  const conversion = await getConversionContext(userId);
   const current = await budgetRepository.findBudgetById(budgetId);
   if (!current) throw new AppError(BUDGET_ERRORS.NOT_FOUND, 404, ERROR_CODES.NOT_FOUND);
   if (current.ownerId.toString() !== userId) {
@@ -139,6 +162,8 @@ async function updateBudgetService(
   let nextCategoryId: Types.ObjectId | null | undefined;
   const nextAmount = payload.amount ?? (current.amount as number);
   const nextPeriod = payload.period ?? (current.period as string);
+  const nextCurrency =
+    payload.currency ?? (current.currency as CurrencyCode | undefined) ?? conversion.preferred;
 
   // handle category resolution like expense move
   if (payload.categoryId !== undefined) {
@@ -176,11 +201,12 @@ async function updateBudgetService(
   if (payload.bucketId) update.bucketId = new Types.ObjectId(targetBucketId);
   if (nextCategoryId !== undefined) update.categoryId = nextCategoryId;
   if (payload.amount !== undefined) update.amount = nextAmount;
+  if (payload.currency !== undefined) update.currency = payload.currency;
   if (payload.period !== undefined) update.period = nextPeriod;
 
   if (Object.keys(update).length === 0) {
     // no change, return current as BudgetItem
-    const groups = await budgetRepository.buildGroups(userId);
+    const groups = await budgetRepository.buildGroups(userId, conversion);
     const found = groups.flatMap((g) => g.budgets).find((b) => b._id === budgetId);
     if (found) return found;
     throw new AppError(BUDGET_ERRORS.NOT_FOUND, 404, ERROR_CODES.NOT_FOUND);
@@ -226,6 +252,7 @@ async function updateBudgetService(
         entityId: budgetId,
         metadata: {
           amount: nextAmount,
+          currency: nextCurrency,
           period: nextPeriod,
           categoryId:
             nextCategoryId !== undefined ? (nextCategoryId?.toString() ?? null) : undefined,
@@ -233,21 +260,25 @@ async function updateBudgetService(
       });
     }
 
-    const groups = await budgetRepository.buildGroups(userId);
+    const groups = await budgetRepository.buildGroups(userId, conversion);
     const found = groups.flatMap((g) => g.budgets).find((b) => b._id === budgetId);
     if (found) return found;
     // fallback
-    return fallbackBudgetItem({
-      _id: budgetId,
-      bucketId: targetBucketId,
-      categoryId:
-        nextCategoryId !== undefined
-          ? (nextCategoryId?.toString() ?? null)
-          : (current.categoryId?.toString() ?? null),
-      ownerId: userId,
-      amount: nextAmount,
-      period: nextPeriod as BudgetPeriod,
-    });
+    return fallbackBudgetItem(
+      {
+        _id: budgetId,
+        bucketId: targetBucketId,
+        categoryId:
+          nextCategoryId !== undefined
+            ? (nextCategoryId?.toString() ?? null)
+            : (current.categoryId?.toString() ?? null),
+        ownerId: userId,
+        amount: nextAmount,
+        currency: nextCurrency,
+        period: nextPeriod as BudgetPeriod,
+      },
+      conversion,
+    );
   } catch (e: unknown) {
     if ((e as { code?: number }).code === 11000) {
       throw new AppError(BUDGET_ERRORS.ALREADY_EXISTS, 409, ERROR_CODES.ALREADY_EXISTS);

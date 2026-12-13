@@ -21,6 +21,7 @@ import expenseRepository from "@/repositories/expense.repository";
 import { findBucketById } from "@/repositories/bucket.repository";
 import userRepository from "@/repositories/user.repository";
 import { logAuditEvent } from "@/services/audit.service";
+import { getConversionContext } from "@/services/fx.service";
 import { randomHexColor } from "@/lib/utils";
 import type { CategoryStatsSummary } from "@/constants/types/analytics.types";
 import type { CategorySearchRequest, ExpenseFilterCriteria } from "@/constants/types/search.types";
@@ -61,7 +62,15 @@ async function listCategoriesWithStats(userId: string, body: unknown) {
 
   const to = bounds?.to ? new Date(bounds.to) : new Date();
 
-  return categoryRepository.listCategoriesWithStats(categoryQuery, from, to, sortCriteria);
+  const conversion = await getConversionContext(userId);
+
+  return categoryRepository.listCategoriesWithStats(
+    categoryQuery,
+    from,
+    to,
+    sortCriteria,
+    conversion,
+  );
 }
 
 async function createCategory(auth: AuthUser, body: unknown) {
@@ -202,13 +211,17 @@ async function getCategoryStats(userId: string, categoryId: string, from: string
   if (!from || !to) {
     throw new AppError(CATEGORY_ERRORS.FROM_TO_REQUIRED, 400);
   }
-  const category = await getCategory(userId, categoryId);
+  const [category, conversion] = await Promise.all([
+    getCategory(userId, categoryId),
+    getConversionContext(userId),
+  ]);
   const range = await expenseRepository.getCategoryRangeStats(
     userId,
     categoryId,
     new Date(from),
     new Date(to),
     category.bucketId.toString(),
+    conversion,
   );
   return {
     stats: {
@@ -229,12 +242,15 @@ async function getCategoryStats(userId: string, categoryId: string, from: string
 async function getCategoryDistribution(userId: string, body: unknown) {
   const parsed = categoryDistributionSchema.parse(body ?? {});
   const filterCriteria = parsed.filterCriteria ?? defaultExpenseFilterCriteria();
-  const { query } = await buildExpenseQuery(userId, {
-    filterCriteria,
-    sortCriteria: { field: "paidAt", direction: "DESC" },
-    pagination: { page: 1, pageSize: 1 },
-  });
-  return expenseRepository.getFilteredCategoryDistribution(query);
+  const [{ query }, conversion] = await Promise.all([
+    buildExpenseQuery(userId, {
+      filterCriteria,
+      sortCriteria: { field: "paidAt", direction: "DESC" },
+      pagination: { page: 1, pageSize: 1 },
+    }),
+    getConversionContext(userId),
+  ]);
+  return expenseRepository.getFilteredCategoryDistribution(query, conversion);
 }
 
 async function getCategoryStatsSummary(
@@ -266,11 +282,14 @@ async function getCategoryStatsSummary(
     };
   }
 
+  const conversion = await getConversionContext(userId);
+
   const stats = await expenseRepository.getExpenseStatsForCategories(
     categoryIds,
     from,
     to,
     query.bucketId as Record<string, unknown> | undefined,
+    conversion,
   );
   return { ...stats, categoryCount: categoryIds.length };
 }
