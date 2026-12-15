@@ -175,7 +175,10 @@ export function ExpenseDetailView({ id }: ExpenseDetailViewProps) {
               Amount
             </p>
             <p className="mt-1 text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-[var(--color-text)]">
-              {formatCurrency(expense.amount, expense.currency || currency)}
+              {formatCurrency(
+                expense.amountPreferred ?? expense.amount,
+                expense.preferredCurrency ?? expense.currency ?? currency,
+              )}
             </p>
             {expense.amount === 0 ? (
               <p className="text-xs text-[var(--color-muted)] flex items-center gap-1.5">

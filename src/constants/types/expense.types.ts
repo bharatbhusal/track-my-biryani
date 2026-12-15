@@ -1,4 +1,5 @@
 import type { PaginationMeta } from "@/constants/types/common.types";
+import type { CurrencyCode } from "@/constants/currencies";
 
 export type ExpenseLocation = {
   latitude: number;
@@ -17,6 +18,8 @@ export type ExpenseItem = {
   title: string;
   amount: number;
   currency: string;
+  amountPreferred?: number;
+  preferredCurrency?: CurrencyCode;
   paidAt: string;
   categoryId: string;
   categoryColor?: string;
@@ -55,7 +58,7 @@ export type CreateExpensePayload = {
   bucketId: string;
   images: string[];
   location: ExpenseLocation;
-  currency: string;
+  currency?: string;
   paidAt: string;
   notes?: string;
 };

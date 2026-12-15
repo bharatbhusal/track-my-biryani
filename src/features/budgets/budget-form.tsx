@@ -1,16 +1,21 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { CurrencyNotice, CurrencySelector } from "@/components/forms/currency-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Modal } from "@/components/modals/dialog";
 import { useAllBuckets } from "@/lib/api/buckets";
 import { useCreateBudgetMutation, useUpdateBudgetMutation } from "@/lib/api/budgets";
+import { useGetRatesQuery } from "@/lib/api/preferences";
+import { normalizeCurrency } from "@/lib/currency";
+import { useAppSelector } from "@/store/hooks";
+import type { CurrencyCode } from "@/constants/currencies";
 import { useLazySearchCategoriesQuery } from "@/lib/api/categories";
 import { scopedCategoryRequest } from "@/lib/filters";
 import type { BudgetItem } from "@/constants/types/budget.types";
@@ -28,23 +33,40 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
   const { buckets } = useAllBuckets();
   const isEditing = !!budget;
 
+  const preferredCurrency = useAppSelector((s) => s.preferences.currency);
+  const { data: ratesData } = useGetRatesQuery();
   const [bucketId, setBucketId] = useState(budget?.bucketId ?? "");
   const [categoryId, setCategoryId] = useState<string | "">(budget?.categoryId ?? "");
   const [amount, setAmount] = useState(String(budget?.amount ?? ""));
+  const [currency, setCurrency] = useState<CurrencyCode>(
+    normalizeCurrency(budget?.currency, preferredCurrency),
+  );
   const [period, setPeriod] = useState<BudgetItem["period"]>(budget?.period ?? "monthly");
   const [loading, setLoading] = useState(false);
   const [cats, setCats] = useState<CategoryItem[]>([]);
   const [searchCategories] = useLazySearchCategoriesQuery();
 
-  // reset when budget changes or open
+  // `buckets` is a fresh array on every render, so a reset effect that depends
+  // on it would restore the original values after every keystroke. Guard with
+  // a key that only changes when the dialog opens or another budget is edited.
+  const resetKey = `${open ? "open" : "closed"}:${budget?._id ?? "new"}`;
+  const lastResetKey = useRef(resetKey);
+
   useEffect(() => {
-    if (open) {
-      setBucketId(budget?.bucketId ?? buckets[0]?._id ?? "");
-      setCategoryId(budget?.categoryId ?? "");
-      setAmount(String(budget?.amount ?? ""));
-      setPeriod(budget?.period ?? "monthly");
-    }
-  }, [open, budget, buckets]);
+    if (lastResetKey.current === resetKey) return;
+    lastResetKey.current = resetKey;
+    if (!open) return;
+    setBucketId(budget?.bucketId ?? buckets[0]?._id ?? "");
+    setCategoryId(budget?.categoryId ?? "");
+    setAmount(String(budget?.amount ?? ""));
+    setCurrency(normalizeCurrency(budget?.currency, preferredCurrency));
+    setPeriod(budget?.period ?? "monthly");
+  }, [open, budget, buckets, preferredCurrency, resetKey]);
+
+  // Fill the default bucket once buckets load, without clobbering a choice.
+  useEffect(() => {
+    if (open && !bucketId && buckets[0]) setBucketId(buckets[0]._id);
+  }, [open, buckets, bucketId]);
 
   useEffect(() => {
     if (!open || !bucketId) return;
@@ -69,6 +91,7 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
             bucketId,
             categoryId: categoryId || null,
             amount: num,
+            currency,
             period,
           },
         }).unwrap();
@@ -148,6 +171,17 @@ export function BudgetFormDialog({ open, onClose, budget }: Props) {
             onChange={(e) => setAmount(e.target.value)}
             required
           />
+          {isEditing ? (
+            <CurrencySelector
+              value={currency}
+              onChange={setCurrency}
+              preferred={preferredCurrency}
+              amount={Number(amount) || undefined}
+              rates={ratesData?.rates}
+            />
+          ) : (
+            <CurrencyNotice currency={preferredCurrency} />
+          )}
         </div>
 
         <div className="flex justify-end gap-2 pt-2">

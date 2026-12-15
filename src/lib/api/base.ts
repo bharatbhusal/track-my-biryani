@@ -54,6 +54,7 @@ export const api = createApi({
     "BucketList",
     "BucketRequest",
     "Budget",
+    "Preferences",
     "AuditLog",
     "Upload",
   ],

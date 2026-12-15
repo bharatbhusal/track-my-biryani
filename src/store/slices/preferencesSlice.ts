@@ -1,10 +1,11 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
+import type { CurrencyCode } from "@/constants/currencies";
 import { DEFAULT_GLOBAL_RANGE, type GlobalDateRange } from "@/lib/date-range";
 
 export type PreferencesState = {
   locale: string;
-  currency: string;
+  currency: CurrencyCode;
   timezone: string;
   detectionCompleted: boolean;
   dateRange: GlobalDateRange;
@@ -28,7 +29,7 @@ const preferencesSlice = createSlice({
       state,
       action: PayloadAction<{
         locale: string;
-        currency: string;
+        currency: CurrencyCode;
         timezone: string;
         detectionCompleted?: boolean;
       }>,
@@ -37,6 +38,9 @@ const preferencesSlice = createSlice({
       state.currency = action.payload.currency;
       state.timezone = action.payload.timezone;
       state.detectionCompleted = action.payload.detectionCompleted ?? true;
+    },
+    setCurrency(state, action: PayloadAction<CurrencyCode>) {
+      state.currency = action.payload;
     },
     setDateRange(state, action: PayloadAction<GlobalDateRange>) {
       state.dateRange = action.payload;
@@ -47,5 +51,6 @@ const preferencesSlice = createSlice({
   },
 });
 
-export const { setPreferences, setDateRange, resetPreferences } = preferencesSlice.actions;
+export const { setPreferences, setCurrency, setDateRange, resetPreferences } =
+  preferencesSlice.actions;
 export default preferencesSlice.reducer;

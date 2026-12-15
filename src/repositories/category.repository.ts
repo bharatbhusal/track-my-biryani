@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 
 import { buildCategoryQuery } from "@/lib/query-builders";
+import { buildAmountConversionStage, type ConversionContext } from "@/lib/currency";
 import { CategoryModel } from "@/models/Category";
 import { ExpenseModel } from "@/models/Expense";
 import type {
@@ -68,7 +69,9 @@ async function listCategoriesWithStats(
   from: Date,
   to: Date,
   filter: SortCriteria,
+  conversion?: ConversionContext,
 ) {
+  const amountField = conversion ? "$_amount" : "$amount";
   const categories = await CategoryModel.find(categoryQuery).lean();
 
   const match: Record<string, unknown> = {
@@ -87,14 +90,15 @@ async function listCategoriesWithStats(
 
   const categoryStats = await ExpenseModel.aggregate([
     { $match: match },
+    ...(conversion ? [buildAmountConversionStage(conversion.preferred, conversion.rates)] : []),
     {
       $group: {
         _id: "$categoryId",
-        total: { $sum: "$amount" },
+        total: { $sum: amountField },
         expenseCount: { $sum: 1 },
-        min: { $min: "$amount" },
-        max: { $max: "$amount" },
-        avg: { $avg: "$amount" },
+        min: { $min: amountField },
+        max: { $max: amountField },
+        avg: { $avg: amountField },
       },
     },
   ]);

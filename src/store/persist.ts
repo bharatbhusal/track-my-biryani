@@ -1,6 +1,7 @@
 import type { PersistConfig } from "redux-persist";
 import autoMergeLevel2 from "redux-persist/lib/stateReconciler/autoMergeLevel2";
 
+import { isSupportedCurrency, type CurrencyCode } from "@/constants/currencies";
 import { initialFiltersState, type FiltersByVariant } from "@/store/slices/filtersSlice";
 import { initialPreferencesState, type PreferencesState } from "@/store/slices/preferencesSlice";
 import storage from "@/store/storage";
@@ -40,7 +41,9 @@ function normalizePreferences(ui: unknown): PreferencesState {
 
   return {
     locale: typeof ui.locale === "string" ? ui.locale : initialPreferencesState.locale,
-    currency: typeof ui.currency === "string" ? ui.currency : initialPreferencesState.currency,
+    currency: isSupportedCurrency(ui.currency as string)
+      ? (ui.currency as CurrencyCode)
+      : initialPreferencesState.currency,
     timezone: typeof ui.timezone === "string" ? ui.timezone : initialPreferencesState.timezone,
     detectionCompleted:
       typeof ui.detectionCompleted === "boolean"

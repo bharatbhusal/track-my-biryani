@@ -7,6 +7,7 @@ import {
   USER_ERRORS,
 } from "@/constants/error-messages";
 import { chartOverviewSchema, expenseSchema, expenseSearchSchema } from "@/lib/validators";
+import { convertAmount } from "@/lib/currency";
 import { resolveDateRange } from "@/lib/date-range";
 import { buildExpenseQuery } from "@/lib/query-builders";
 import { getValidBuckets } from "@/lib/query-builders/membership";
@@ -18,6 +19,8 @@ import {
 } from "@/repositories/category.repository";
 import { findBucketById, isMember } from "@/repositories/bucket.repository";
 import { logAuditEvent } from "@/services/audit.service";
+import { getConversionContext } from "@/services/fx.service";
+import preferenceService from "@/services/preference.service";
 import type { ExpenseSearchRequest } from "@/constants/types/search.types";
 import { AUDIT_ACTIONS, AUDIT_ENTITIES } from "@/constants/types/audit.types";
 import { AuthUser } from "@/constants/types/auth.types";
@@ -46,7 +49,8 @@ async function createExpense(authUser: AuthUser, body: unknown) {
     notes: payload.notes,
     images: payload.images,
     location: payload.location,
-    currency: payload.currency,
+    // The posting currency is the user's preference; a client-sent value is ignored.
+    currency: await preferenceService.getCurrency(authUser.id),
     paidAt: payload.paidAt ? new Date(payload.paidAt) : undefined,
   });
 
@@ -64,12 +68,24 @@ async function createExpense(authUser: AuthUser, body: unknown) {
 }
 
 async function getExpense(userId: string, expenseId: string) {
-  const validBuckets = await getValidBuckets(userId);
+  const [validBuckets, conversion] = await Promise.all([
+    getValidBuckets(userId),
+    getConversionContext(userId),
+  ]);
   const expense = await expenseRepository.getExpenseByIdForMember(expenseId, validBuckets);
   if (!expense) {
     throw new AppError(EXPENSE_ERRORS.NOT_FOUND, 404, ERROR_CODES.NOT_FOUND);
   }
-  return expense;
+  return {
+    ...expense,
+    amountPreferred: convertAmount(
+      expense.amount,
+      expense.currency,
+      conversion.preferred,
+      conversion.rates,
+    ),
+    preferredCurrency: conversion.preferred,
+  };
 }
 
 async function updateExpense(userId: string, expenseId: string, body: unknown) {
@@ -202,28 +218,33 @@ async function chartOverviewContext(
   match: Record<string, unknown>;
   from: Date;
   to: Date;
+  conversion: Awaited<ReturnType<typeof getConversionContext>>;
 }> {
   const parsed = chartOverviewSchema.parse(body ?? {});
   const filters = parsed.filterCriteria ?? defaultExpenseSearchRequest().filterCriteria;
 
-  const { query } = await buildExpenseQuery(userId, {
-    filterCriteria: filters,
-    sortCriteria: { field: "paidAt", direction: "DESC" },
-    pagination: { page: 1, pageSize: 1 },
-  });
+  const [{ query }, conversion] = await Promise.all([
+    buildExpenseQuery(userId, {
+      filterCriteria: filters,
+      sortCriteria: { field: "paidAt", direction: "DESC" },
+      pagination: { page: 1, pageSize: 1 },
+    }),
+    getConversionContext(userId),
+  ]);
 
   const bounds = resolveDateRange(filters.date);
   return {
     match: query,
     from: bounds?.from ? new Date(bounds.from) : new Date(0),
     to: bounds?.to ? new Date(bounds.to) : new Date(),
+    conversion,
   };
 }
 
 async function getExpenseOverviewStats(userId: string, body: unknown) {
-  const { match, from, to } = await chartOverviewContext(userId, body);
+  const { match, from, to, conversion } = await chartOverviewContext(userId, body);
   const { total, count, avg, min, max, categoriesCount } =
-    await expenseRepository.getExpenseOverviewStats(match);
+    await expenseRepository.getExpenseOverviewStats(match, conversion);
 
   const dayDiff = Math.ceil((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24));
 
@@ -282,8 +303,8 @@ async function getExpenseOverviewStats(userId: string, body: unknown) {
 }
 
 async function getChartData(userId: string, body: unknown) {
-  const { match, from, to } = await chartOverviewContext(userId, body);
-  return expenseRepository.getChartData(match, from, to);
+  const { match, from, to, conversion } = await chartOverviewContext(userId, body);
+  return expenseRepository.getChartData(match, from, to, conversion);
 }
 
 function defaultExpenseSearchRequest(): ExpenseSearchRequest {
@@ -307,7 +328,25 @@ async function searchExpenses(userId: string, searchRequest: unknown) {
     sortCriteria: parsed.sortCriteria ?? defaults.sortCriteria,
     pagination: parsed.pagination ?? defaults.pagination,
   };
-  return expenseRepository.searchExpenses(userId, request);
+
+  const [result, conversion] = await Promise.all([
+    expenseRepository.searchExpenses(userId, request),
+    getConversionContext(userId),
+  ]);
+
+  return {
+    ...result,
+    items: result.items.map((item) => ({
+      ...item,
+      amountPreferred: convertAmount(
+        item.amount,
+        item.currency,
+        conversion.preferred,
+        conversion.rates,
+      ),
+      preferredCurrency: conversion.preferred,
+    })),
+  };
 }
 
 const expenseService = {

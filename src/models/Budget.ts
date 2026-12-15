@@ -1,5 +1,7 @@
 import { Schema, model, models, Types } from "mongoose";
 
+import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES } from "@/constants/currencies";
+
 const budgetSchema = new Schema(
   {
     bucketId: {
@@ -21,6 +23,7 @@ const budgetSchema = new Schema(
       index: true,
     },
     amount: { type: Number, required: true, min: 0 },
+    currency: { type: String, enum: SUPPORTED_CURRENCIES, default: DEFAULT_CURRENCY },
     period: {
       type: String,
       enum: ["weekly", "monthly", "yearly"],

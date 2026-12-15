@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SUPPORTED_CURRENCIES } from "../constants/currencies";
 import { HEX_COLOR_REGEX } from "../constants/regex";
 import { FILTER_ERRORS } from "../constants/error-messages";
 import {
@@ -17,6 +18,10 @@ export const loginSchema = z.object({
 
 export const createApiKeySchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(60),
+});
+
+export const updatePreferenceSchema = z.object({
+  currency: z.enum(SUPPORTED_CURRENCIES),
 });
 
 export const categorySchema = z.object({
@@ -45,7 +50,7 @@ export const expenseSchema = z.object({
       address: z.string().optional(),
     })
     .optional(),
-  currency: z.string(),
+  currency: z.enum(SUPPORTED_CURRENCIES).optional(),
   paidAt: z.iso.datetime().optional(),
 });
 
@@ -207,6 +212,7 @@ export const budgetSchema = z.object({
   bucketId: z.string().min(1),
   categoryId: z.string().nullable().optional(),
   amount: roundedAmountSchema,
+  currency: z.enum(SUPPORTED_CURRENCIES).optional(),
   period: z.enum(["weekly", "monthly", "yearly"]),
 });
 
@@ -214,6 +220,7 @@ export const budgetUpdateSchema = z.object({
   bucketId: z.string().min(1).optional(),
   categoryId: z.string().nullable().optional(),
   amount: roundedAmountSchema.optional(),
+  currency: z.enum(SUPPORTED_CURRENCIES).optional(),
   period: z.enum(["weekly", "monthly", "yearly"]).optional(),
 });
 
