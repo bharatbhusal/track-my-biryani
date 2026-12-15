@@ -10,7 +10,12 @@ import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/modals/dialog";
 import { GoogleButton } from "@/features/auth/google-button";
 import { EditProfileDialog } from "@/features/profile/edit-profile-dialog";
-import { CURRENCY_META, SUPPORTED_CURRENCIES, type CurrencyCode } from "@/constants/currencies";
+import {
+  CURRENCY_META,
+  DEFAULT_CURRENCY,
+  SUPPORTED_CURRENCIES,
+  type CurrencyCode,
+} from "@/constants/currencies";
 import type { ProfileUser } from "@/constants/types/auth.types";
 import { useGetMeQuery, useUnlinkGoogleMutation } from "@/lib/api/auth";
 import { useGetPreferencesQuery, useUpdatePreferencesMutation } from "@/lib/api/preferences";
@@ -46,17 +51,24 @@ export function ProfileView({
   const dispatch = useAppDispatch();
   const [editOpen, setEditOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const [pendingCurrency, setPendingCurrency] = useState<CurrencyCode | null>(null);
 
-  const currency = preferences?.currency ?? "INR";
+  const currency = preferences?.currency ?? DEFAULT_CURRENCY;
 
-  const onCurrencyChange = async (event: React.ChangeEvent<HTMLSelectElement>) => {
-    const next = event.target.value as CurrencyCode;
+  const onCurrencyChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    setPendingCurrency(event.target.value as CurrencyCode);
+  };
+
+  const confirmCurrencyChange = async () => {
+    if (!pendingCurrency) return;
     try {
-      const saved = await updatePreferences({ currency: next }).unwrap();
+      const saved = await updatePreferences({ currency: pendingCurrency }).unwrap();
       dispatch(setCurrency(saved.currency));
       toast.success(`Currency set to ${CURRENCY_META[saved.currency].name}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update currency");
+    } finally {
+      setPendingCurrency(null);
     }
   };
 
@@ -196,6 +208,21 @@ export function ProfileView({
           </div>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={pendingCurrency !== null}
+        title="Change currency"
+        subtitle="Applies across the whole app"
+        description={
+          pendingCurrency
+            ? `Switch to ${CURRENCY_META[pendingCurrency].name} (${pendingCurrency})? Every amount and total will be shown in it.`
+            : ""
+        }
+        confirmLabel="Change"
+        confirmDisabled={savingCurrency}
+        onCancel={() => setPendingCurrency(null)}
+        onConfirm={confirmCurrencyChange}
+      />
 
       <EditProfileDialog
         profile={profile}
