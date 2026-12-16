@@ -1,13 +1,11 @@
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import authController from "@/controllers/auth.controller";
+import { withAuth } from "@/lib/api/handler";
+import { assertCookieSession, clearAuthCookie } from "@/lib/auth";
+import authService from "@/services/auth.service";
 
-export async function POST() {
-  try {
-    await connectToDatabase();
-    const data = await authController.logout();
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const POST = withAuth(async (_request, _context, auth) => {
+  assertCookieSession(auth);
+
+  await clearAuthCookie();
+
+  return authService.logoutUser(auth.id);
+});

@@ -1,15 +1,11 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import { assertCookieSession } from "@/lib/auth";
+import authService from "@/services/auth.service";
 
-import authController from "@/controllers/auth.controller";
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
+export const PATCH = withAuth(async (request, _context, auth) => {
+  // A leaked API key must not be able to change the account's identity.
+  assertCookieSession(auth);
+  const body = await request.json();
 
-export async function PATCH(request: NextRequest) {
-  try {
-    await connectToDatabase();
-    const data = await authController.updateCredentials(request);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+  return authService.updateCredentials(auth.id, body);
+});

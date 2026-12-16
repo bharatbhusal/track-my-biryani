@@ -1,25 +1,15 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import budgetService from "@/services/budget.service";
 
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import budgetController from "@/controllers/budget.controller";
+type BudgetContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await budgetController.updateBudget(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const PATCH = withAuth(async (request, context: BudgetContext, auth) => {
+  const { id } = await context.params;
+  const body = await request.json();
+  return budgetService.updateBudgetService(auth.id, id, body);
+});
 
-export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await budgetController.deleteBudget(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const DELETE = withAuth(async (_request, context: BudgetContext, auth) => {
+  const { id } = await context.params;
+  return budgetService.deleteBudgetService(auth.id, id);
+});

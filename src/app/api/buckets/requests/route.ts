@@ -1,13 +1,6 @@
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import bucketController from "@/controllers/bucket.controller";
+import { withAuth } from "@/lib/api/handler";
+import bucketService from "@/services/bucket.service";
 
-export async function GET() {
-  try {
-    await connectToDatabase();
-    const data = await bucketController.listIncomingRequests();
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const GET = withAuth(async (_request, _context, auth) => {
+  return bucketService.listIncomingRequests(auth.id);
+});

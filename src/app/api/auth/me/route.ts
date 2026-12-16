@@ -1,13 +1,6 @@
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import userController from "@/controllers/user.controller";
+import { withAuth } from "@/lib/api/handler";
+import userService from "@/services/user.service";
 
-export async function GET() {
-  try {
-    await connectToDatabase();
-    const data = await userController.getAuthUser();
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const GET = withAuth(async (_request, _context, auth) => {
+  return userService.getCurrentUser(auth.id);
+});

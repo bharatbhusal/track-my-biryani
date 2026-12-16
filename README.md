@@ -100,7 +100,7 @@ membership isolation (a user never sees a bucket they are not an accepted member
 - `src/components`: reusable UI/layout/providers
 - `src/lib`: shared utilities, env config, API layer, cloudinary
 - `src/hooks`: app hooks and React Query hooks
-- `src/models`, `src/repositories`, `src/services`, `src/controllers`: backend layering
+- `src/models`, `src/repositories`, `src/services`: backend layering (route handlers are the HTTP layer)
 - `src/types`: centralized domain types
 
 ## API Overview

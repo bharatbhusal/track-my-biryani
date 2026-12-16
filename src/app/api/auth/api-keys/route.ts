@@ -1,25 +1,21 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import { assertCookieSession } from "@/lib/auth";
+import { createApiKeySchema } from "@/lib/validators";
+import apiKeyService from "@/services/api-key.service";
 
-import apiKeyController from "@/controllers/api-key.controller";
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
+// API key management is cookie-session only: a key must never mint or revoke
+// keys (that would let a leaked key escalate itself).
+export const GET = withAuth(async (_request, _context, auth) => {
+  assertCookieSession(auth);
+  return apiKeyService.listKeys(auth.id);
+});
 
-export async function GET() {
-  try {
-    await connectToDatabase();
-    const data = await apiKeyController.listApiKeys();
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    await connectToDatabase();
-    const data = await apiKeyController.createApiKey(request);
-    return successResponse(data, 201);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const POST = withAuth(
+  async (request, _context, auth) => {
+    assertCookieSession(auth);
+    const body = await request.json().catch(() => ({}));
+    const input = createApiKeySchema.parse(body);
+    return apiKeyService.createKey(auth.id, input);
+  },
+  { status: 201 },
+);

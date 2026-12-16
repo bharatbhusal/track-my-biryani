@@ -1,25 +1,14 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import budgetService from "@/services/budget.service";
 
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import budgetController from "@/controllers/budget.controller";
+export const GET = withAuth(async (_request, _context, auth) => {
+  return budgetService.listBudgetsService(auth.id);
+});
 
-export async function GET() {
-  try {
-    await connectToDatabase();
-    const data = await budgetController.listBudgets();
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
-
-export async function POST(request: NextRequest) {
-  try {
-    await connectToDatabase();
-    const data = await budgetController.createBudget(request);
-    return successResponse(data, 201);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const POST = withAuth(
+  async (request, _context, auth) => {
+    const body = await request.json();
+    return budgetService.createBudgetService(auth.id, body);
+  },
+  { status: 201 },
+);

@@ -1,15 +1,9 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import categoryService from "@/services/category.service";
 
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import categoryController from "@/controllers/category.controller";
-
-export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await categoryController.getCategoryStats(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const GET = withAuth(async (request, context: { params: Promise<{ id: string }> }, auth) => {
+  const { id } = await context.params;
+  const from = request.nextUrl.searchParams.get("from") ?? "";
+  const to = request.nextUrl.searchParams.get("to") ?? "";
+  return categoryService.getCategoryStats(auth.id, id, from, to);
+});

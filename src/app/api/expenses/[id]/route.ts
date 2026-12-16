@@ -1,35 +1,20 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import expenseService from "@/services/expense.service";
 
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import expenseController from "@/controllers/expense.controller";
+type ExpenseContext = { params: Promise<{ id: string }> };
 
-export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await expenseController.getExpense(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const GET = withAuth(async (_request, context: ExpenseContext, auth) => {
+  const { id } = await context.params;
+  return expenseService.getExpense(auth.id, id);
+});
 
-export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await expenseController.updateExpense(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const PUT = withAuth(async (request, context: ExpenseContext, auth) => {
+  const { id } = await context.params;
+  const body = await request.json();
+  return expenseService.updateExpense(auth.id, id, body);
+});
 
-export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await expenseController.deleteExpense(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const DELETE = withAuth(async (_request, context: ExpenseContext, auth) => {
+  const { id } = await context.params;
+  return expenseService.deleteExpense(auth.id, id);
+});

@@ -1,13 +1,8 @@
-import googleController from "@/controllers/google.controller";
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
+import { withAuth } from "@/lib/api/handler";
+import { assertCookieSession } from "@/lib/auth";
+import googleIdentityService from "@/services/google-identity.service";
 
-export async function POST() {
-  try {
-    await connectToDatabase();
-    const result = await googleController.unlinkGoogle();
-    return successResponse(result);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const POST = withAuth(async (_request, _context, auth) => {
+  assertCookieSession(auth);
+  return googleIdentityService.unlinkGoogle(auth.id);
+});

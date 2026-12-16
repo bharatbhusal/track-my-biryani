@@ -1,15 +1,14 @@
-import { NextRequest } from "next/server";
+import { withPublic } from "@/lib/api/handler";
+import { setAuthCookie } from "@/lib/auth";
+import authService from "@/services/auth.service";
 
-import authController from "@/controllers/auth.controller";
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
+export const POST = withPublic(async (request) => {
+  const body = await request.json();
 
-export async function POST(request: NextRequest) {
-  try {
-    await connectToDatabase();
-    const user = await authController.login(request);
-    return successResponse(user);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+  const result = await authService.loginUser(body);
+
+  // Cookie is a transport concern: the service owns validation and audit.
+  await setAuthCookie(result.token);
+
+  return result.user;
+});

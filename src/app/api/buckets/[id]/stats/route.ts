@@ -1,15 +1,10 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import bucketService from "@/services/bucket.service";
 
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import bucketController from "@/controllers/bucket.controller";
-
-export async function POST(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await bucketController.getBucketStats(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const POST = withAuth(
+  async (request, context: { params: Promise<{ id: string }> }, auth) => {
+    const { id } = await context.params;
+    const body = await request.json().catch(() => ({}));
+    return bucketService.getBucketStats(auth.id, id, body);
+  },
+);

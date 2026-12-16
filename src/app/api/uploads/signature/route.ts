@@ -1,12 +1,11 @@
-import { NextRequest } from "next/server";
-import { errorResponse, successResponse } from "@/lib/api-response";
-import uploadController from "@/controllers/upload.controller";
+import { withAuth } from "@/lib/api/handler";
+import uploadService from "@/services/upload.service";
 
-export async function GET(request: NextRequest) {
-  try {
-    const data = await uploadController.getSignature(request);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+// Signature creation is stateless, so this route does not need the database.
+export const GET = withAuth(
+  async (request, _context, auth) => {
+    const publicId = request.nextUrl.searchParams.get("publicId") ?? undefined;
+    return uploadService.getSignature(auth.id, publicId);
+  },
+  { db: false },
+);

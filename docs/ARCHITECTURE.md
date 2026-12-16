@@ -10,8 +10,7 @@
 
 ## Backend Architecture
 
-- **API**: Route handlers under `src/app/api/*`; thin wrappers that delegate to controllers.
-- **Controllers**: Request/response handling, auth checks, delegate to services.
+- **API**: Route handlers under `src/app/api/*` are the HTTP layer (controllers): they authenticate, parse the request, call a service, and format the response. Shared wiring lives in `src/lib/api/handler.ts` (`withAuth` / `withPublic`).
 - **Services**: Business logic, validation, audit logging.
 - **Repositories**: Database queries over Mongoose models.
 - **Validation**: Zod validators in `src/lib/validators.ts`; centralized error schema.
@@ -20,13 +19,12 @@
 ### Request Flow
 
 ```
-Route → Controller → Service → Repository → MongoDB
+Route (HTTP controller) → Service → Repository → MongoDB
 ```
 
 All API routes follow this pattern:
 
-- Route: DB connect + controller call + response formatting
-- Controller: Auth check + request parsing + service call
+- Route: DB connect + auth check + request parsing + service call + response formatting (wrapped by `withAuth`/`withPublic`)
 - Service: Business logic + validation + audit logging
 - Repository: Database queries
 
@@ -164,8 +162,7 @@ Dashboard data is computed client-side using Redux selectors:
 - `repositories`: Mongoose repository pattern; queries and mutations on collections.
 - `services`: business logic (auth, audit, expense, category, user); stateless and reusable.
 - `store`: `api` cache plus `preferences`, `filters` and `ui` slices; `persist.ts` owns the storage whitelist and migration.
-- `controllers`: request/response handling (expense, category, user, audit controllers).
-- `app/api`: route handlers; thin wrappers that delegate to controllers.
+- `app/api`: route handlers; the HTTP layer that authenticates, parses and calls services.
 - `app/[domain]`: pages for each feature (expenses, categories, dashboard, settings).
 
 ## Theme-Aware UI

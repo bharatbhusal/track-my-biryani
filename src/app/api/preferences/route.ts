@@ -1,23 +1,13 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import { updatePreferenceSchema } from "@/lib/validators";
+import preferenceService from "@/services/preference.service";
 
-import preferenceController from "@/controllers/preference.controller";
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
+export const GET = withAuth(async (_request, _context, auth) => {
+  return { currency: await preferenceService.getCurrency(auth.id) };
+});
 
-export async function GET() {
-  try {
-    await connectToDatabase();
-    return successResponse(await preferenceController.getPreference());
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
-
-export async function PATCH(request: NextRequest) {
-  try {
-    await connectToDatabase();
-    return successResponse(await preferenceController.updatePreference(request));
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const PATCH = withAuth(async (request, _context, auth) => {
+  const body = await request.json().catch(() => ({}));
+  const { currency } = updatePreferenceSchema.parse(body);
+  return { currency: await preferenceService.setCurrency(auth.id, currency) };
+});

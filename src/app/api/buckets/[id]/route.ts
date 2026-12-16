@@ -1,25 +1,15 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import bucketService from "@/services/bucket.service";
 
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import bucketController from "@/controllers/bucket.controller";
+type BucketContext = { params: Promise<{ id: string }> };
 
-export async function PATCH(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await bucketController.updateBucket(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const PATCH = withAuth(async (request, context: BucketContext, auth) => {
+  const { id } = await context.params;
+  const body = await request.json();
+  return bucketService.updateBucket(auth.id, id, body);
+});
 
-export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await bucketController.deleteBucket(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const DELETE = withAuth(async (_request, context: BucketContext, auth) => {
+  const { id } = await context.params;
+  return bucketService.deleteBucket(auth.id, id);
+});

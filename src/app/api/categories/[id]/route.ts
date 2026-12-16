@@ -1,35 +1,20 @@
-import { NextRequest } from "next/server";
+import { withAuth } from "@/lib/api/handler";
+import categoryService from "@/services/category.service";
 
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import categoryController from "@/controllers/category.controller";
+type CategoryContext = { params: Promise<{ id: string }> };
 
-export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await categoryController.getCategory(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const GET = withAuth(async (_request, context: CategoryContext, auth) => {
+  const { id } = await context.params;
+  return categoryService.getCategory(auth.id, id);
+});
 
-export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await categoryController.updateCategory(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const PUT = withAuth(async (request, context: CategoryContext, auth) => {
+  const { id } = await context.params;
+  const body = await request.json();
+  return categoryService.updateCategory(auth.id, id, body);
+});
 
-export async function DELETE(request: NextRequest, context: { params: Promise<{ id: string }> }) {
-  try {
-    await connectToDatabase();
-    const data = await categoryController.deleteCategory(request, context);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const DELETE = withAuth(async (_request, context: CategoryContext, auth) => {
+  const { id } = await context.params;
+  return categoryService.deleteCategory(auth.id, id);
+});

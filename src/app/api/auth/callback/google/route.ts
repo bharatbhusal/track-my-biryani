@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import googleController from "@/controllers/google.controller";
 import { getAuthPayload, setAuthCookie } from "@/lib/auth";
 import { connectToDatabase } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { ERROR_CODES, GOOGLE_ERRORS } from "@/constants/error-messages";
 import oauthFlowRepository from "@/repositories/oauth-flow.repository";
+import googleIdentityService from "@/services/google-identity.service";
 
 function flowPurpose(state: string): Promise<string | null> {
   return oauthFlowRepository.findByState(state).then(
@@ -44,7 +44,34 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const result = await googleController.completeCallback(request);
+    const state = url.searchParams.get("state") ?? "";
+    const flow = await oauthFlowRepository.findByState(state);
+    if (!flow || flow.state !== state) {
+      throw new AppError(GOOGLE_ERRORS.OAUTH_STATE_EXPIRED, 409, ERROR_CODES.OAUTH_STATE_EXPIRED);
+    }
+    if (flow.expiresAt && flow.expiresAt < new Date()) {
+      throw new AppError(GOOGLE_ERRORS.OAUTH_STATE_EXPIRED, 409, ERROR_CODES.OAUTH_STATE_EXPIRED);
+    }
+
+    // Linking reuses the existing session; sign-in mints a new one.
+    if (flow.purpose === "link") {
+      const auth = await getAuthPayload();
+      if (flow.userId?.toString() !== auth.id) {
+        throw new AppError(GOOGLE_ERRORS.OAUTH_STATE_EXPIRED, 409, ERROR_CODES.OAUTH_STATE_EXPIRED);
+      }
+      await googleIdentityService.completeLink({
+        callbackUrl: request.url,
+        state,
+        sessionUserId: auth.id,
+      });
+      return NextResponse.redirect(new URL("/profile?status=success", request.url), 303);
+    }
+
+    const result = await googleIdentityService.completeSignIn({
+      callbackUrl: request.url,
+      state,
+      redirectPath: flow.redirectPath ?? "/",
+    });
     if (result.token) {
       await setAuthCookie(result.token);
     }

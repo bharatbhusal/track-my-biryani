@@ -44,7 +44,7 @@ flowchart TD
 - **Presentation Layer**: App Router pages, reusable UI primitives, feature components.
 - **State Layer**: React Query for server state.
 - **API Layer**: Centralized typed API client and domain services (`src/lib/api/*`).
-- **Domain Layer**: Controllers/services/repositories with schema validation.
+- **Domain Layer**: Services and repositories with schema validation; route handlers act as controllers.
 - **Persistence Layer**: MongoDB via Mongoose models and repositories.
 - **Media Layer**: Signed Cloudinary uploads with client-side compression/drag-drop support.
 

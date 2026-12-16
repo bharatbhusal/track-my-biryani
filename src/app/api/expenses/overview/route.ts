@@ -1,14 +1,7 @@
-import { NextRequest } from "next/server";
-import { errorResponse, successResponse } from "@/lib/api-response";
-import { connectToDatabase } from "@/lib/db";
-import expenseController from "@/controllers/expense.controller";
+import { withAuth } from "@/lib/api/handler";
+import expenseService from "@/services/expense.service";
 
-export async function POST(request: NextRequest) {
-  try {
-    await connectToDatabase();
-    const data = await expenseController.getExpenseOverviewStats(request);
-    return successResponse(data);
-  } catch (error) {
-    return errorResponse(error);
-  }
-}
+export const POST = withAuth(async (request, _context, auth) => {
+  const body = await request.json().catch(() => ({}));
+  return expenseService.getExpenseOverviewStats(auth.id, body);
+});
