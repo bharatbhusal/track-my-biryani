@@ -94,6 +94,27 @@ describe("fxService.getRates", () => {
   });
 });
 
+describe("fxService.getSupportedRates", () => {
+  it("returns only the currencies the app supports", async () => {
+    fetchMock.mockResolvedValueOnce(
+      okResponse({
+        result: "success",
+        rates: { USD: 1, INR: 80, NPR: 128, EUR: 0.9, GBP: 0.8, JPY: 150 },
+      }),
+    );
+    const { getSupportedRates } = await import("@/services/fx.service");
+
+    await expect(getSupportedRates()).resolves.toEqual({ INR: 80, NPR: 128, USD: 1, EUR: 0.9 });
+  });
+
+  it("omits supported currencies the provider did not return", async () => {
+    fetchMock.mockResolvedValueOnce(okResponse({ result: "success", rates: { USD: 1 } }));
+    const { getSupportedRates } = await import("@/services/fx.service");
+
+    await expect(getSupportedRates()).resolves.toEqual({ USD: 1 });
+  });
+});
+
 describe("fxService.getConversionContext", () => {
   it("pairs the user's currency with the rates", async () => {
     fetchMock.mockResolvedValueOnce(okResponse({ result: "success", rates: { USD: 1, NPR: 128 } }));

@@ -1,9 +1,9 @@
 import { errorResponse, successResponse } from "@/lib/api-response";
-import { getRates } from "@/services/fx.service";
+import { getSupportedRates } from "@/services/fx.service";
 
 export async function GET() {
   try {
-    return successResponse({ rates: await getRates() });
+    return successResponse({ rates: await getSupportedRates() });
   } catch (error) {
     return errorResponse(error);
   }

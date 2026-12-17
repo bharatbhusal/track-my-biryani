@@ -10,15 +10,10 @@ import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/modals/dialog";
 import { GoogleButton } from "@/features/auth/google-button";
 import { EditProfileDialog } from "@/features/profile/edit-profile-dialog";
-import {
-  CURRENCY_META,
-  DEFAULT_CURRENCY,
-  SUPPORTED_CURRENCIES,
-  type CurrencyCode,
-} from "@/constants/currencies";
+import { CURRENCY_META, SUPPORTED_CURRENCIES, type CurrencyCode } from "@/constants/currencies";
 import type { ProfileUser } from "@/constants/types/auth.types";
 import { useGetMeQuery, useUnlinkGoogleMutation } from "@/lib/api/auth";
-import { useGetPreferencesQuery, useUpdatePreferencesMutation } from "@/lib/api/preferences";
+import { useUpdatePreferencesMutation } from "@/lib/api/preferences";
 import { useAppDispatch } from "@/store/hooks";
 import { setCurrency } from "@/store/slices/preferencesSlice";
 import Image from "next/image";
@@ -46,14 +41,13 @@ export function ProfileView({
   const { data, refetch } = useGetMeQuery();
   const profile = data ?? initialProfile;
   const [unlinkGoogle] = useUnlinkGoogleMutation();
-  const { data: preferences } = useGetPreferencesQuery();
   const [updatePreferences, { isLoading: savingCurrency }] = useUpdatePreferencesMutation();
   const dispatch = useAppDispatch();
   const [editOpen, setEditOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [pendingCurrency, setPendingCurrency] = useState<CurrencyCode | null>(null);
 
-  const currency = preferences?.currency ?? DEFAULT_CURRENCY;
+  const currency = profile.currency;
 
   const onCurrencyChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     setPendingCurrency(event.target.value as CurrencyCode);

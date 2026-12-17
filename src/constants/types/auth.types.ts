@@ -1,3 +1,5 @@
+import type { CurrencyCode } from "@/constants/currencies";
+
 export type AuthUser = {
   id: string;
   name: string;
@@ -14,6 +16,7 @@ export type ProfileUser = AuthUser & {
   googleLinked: boolean;
   googleEmail?: string;
   hasPassword: boolean;
+  currency: CurrencyCode;
 };
 
 export type LoginPayload = {

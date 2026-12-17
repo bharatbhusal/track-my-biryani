@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { useGetMeQuery } from "@/lib/api/auth";
-import { useGetPreferencesQuery } from "@/lib/api/preferences";
 import { useAppDispatch } from "@/store/hooks";
 import { setCurrency } from "@/store/slices/preferencesSlice";
 
@@ -12,8 +11,7 @@ import { setCurrency } from "@/store/slices/preferencesSlice";
 // pages can read useCurrentUser() without each fetching on its own.
 export function SessionBootstrap({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
-  useGetMeQuery();
-  const { data } = useGetPreferencesQuery();
+  const { data } = useGetMeQuery();
 
   useEffect(() => {
     if (data) dispatch(setCurrency(data.currency));

@@ -17,6 +17,7 @@ export const preferencesApi = api.injectEndpoints({
       query: (body) => ({ url: "/preferences", method: "PATCH", body }),
       // A currency change re-expresses every money value in the app.
       invalidatesTags: [
+        "Auth",
         "Preferences",
         "Expense",
         "ExpenseList",
