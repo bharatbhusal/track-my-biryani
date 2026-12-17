@@ -1,4 +1,5 @@
 import type { ConversionContext } from "@/lib/currency";
+import { SUPPORTED_CURRENCIES, type CurrencyCode } from "@/constants/currencies";
 import preferenceService from "@/services/preference.service";
 
 const RATES_URL = "https://open.er-api.com/v6/latest/USD";
@@ -59,6 +60,16 @@ async function getRates(): Promise<Record<string, number>> {
   return pending;
 }
 
+async function getSupportedRates(): Promise<Partial<Record<CurrencyCode, number>>> {
+  const rates = await getRates();
+  const supported: Partial<Record<CurrencyCode, number>> = {};
+  for (const code of SUPPORTED_CURRENCIES) {
+    const rate = rates[code];
+    if (rate !== undefined) supported[code] = rate;
+  }
+  return supported;
+}
+
 async function getConversionContext(userId: string): Promise<ConversionContext> {
   const [preferred, rates] = await Promise.all([preferenceService.getCurrency(userId), getRates()]);
   return { preferred, rates };
@@ -66,8 +77,9 @@ async function getConversionContext(userId: string): Promise<ConversionContext> 
 
 const fxService = {
   getRates,
+  getSupportedRates,
   getConversionContext,
 };
 
 export default fxService;
-export { getRates, getConversionContext };
+export { getRates, getSupportedRates, getConversionContext };
